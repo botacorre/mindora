@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}<span data-i18n="page_report">Недельный отчёт</span>{% endblock %}
+{% block content %}
+<section class="reports-section member-page"><div class="section-wrap">
+  <div class="section-label">03 / <span data-i18n="report_label">ЛИЧНЫЙ ОБЗОР</span></div>
+  <div class="module-heading"><h1 data-i18n="report_title">Неделя<br><em>в перспективе.</em></h1><p data-i18n="report_intro">Сводка показывает только записи, которые вы сами добавили.</p></div>
+  <p class="indicator-explainer" data-i18n="report_indicators_explainer">Mindora показывает отдельные самооценки настроения, стресса, эмоционального истощения, отстранённости от работы и ощущения эффективности — без общего диагностического балла.</p>
+  <p class="form-hint" data-i18n="monitoring_direction_note">Для настроения и эффективности 5 означает более высокую оценку; для стресса, истощения и отстранённости — более сильное ощущение. Отдельное число само по себе не определяет выгорание.</p>
+  {% if monitoring_signal != 'none' %}
+  <aside class="monitoring-prompt {% if monitoring_signal == 'repeated' %}monitoring-repeated{% endif %}"><span aria-hidden="true">♡</span><div><h2 data-i18n="monitoring_title">Обратите внимание на отметки</h2>
+    {% if monitoring_signal == 'repeated' %}<p data-i18n="monitoring_repeated">В двух последовательных недельных отметках повторяется хотя бы один показатель, требующий внимания. Это не диагноз.</p>
+    {% else %}<p data-i18n="monitoring_recent">В последней отметке есть показатель, который вы оценили как повышенный или сниженный. Можно продолжить наблюдать за собой и обратиться за поддержкой, если это вас беспокоит.</p>{% endif %}
+    <small data-i18n="monitoring_limit">Порог подсказки Mindora — открытое правило самонаблюдения, а не валидированный тест.</small>
+    <a href="{% url 'psychologist_directory' %}" data-i18n="monitoring_support_link">Посмотреть поддержку психолога</a>
+  </div></aside>{% endif %}
+  <div class="report-grid">
+    <article class="module-card report-main"><div class="dash-card-top"><span data-i18n="report_pattern">Личная динамика</span><span class="personal-pill">PRIVATE</span></div>
+      {% if checkins %}<div class="report-bars">{% for item in checkins %}
+      <div class="report-week-card"><div class="report-row-head"><b>{{ item.week_start|date:'d.m.Y' }}</b><span data-i18n="week_start_label">Неделя</span></div>
+        <div class="indicator-trends">
+          <div class="indicator-row"><span data-i18n="mood">Настроение</span><div class="indicator-track"><i class="indicator-fill positive" style="width:{% if item.mood %}{% widthratio item.mood 5 100 %}{% else %}0{% endif %}%"></i></div><b>{{ item.mood|default:'—' }}</b></div>
+          <div class="indicator-row"><span data-i18n="stress">Стресс</span><div class="indicator-track"><i class="indicator-fill strain" style="width:{% if item.stress %}{% widthratio item.stress 5 100 %}{% else %}0{% endif %}%"></i></div><b>{{ item.stress|default:'—' }}</b></div>
+          <div class="indicator-row"><span data-i18n="exhaustion_short">Истощение</span><div class="indicator-track"><i class="indicator-fill strain" style="width:{% if item.exhaustion %}{% widthratio item.exhaustion 5 100 %}{% else %}0{% endif %}%"></i></div><b>{{ item.exhaustion|default:'—' }}</b></div>
+          <div class="indicator-row"><span data-i18n="detachment_short">Отстранённость</span><div class="indicator-track"><i class="indicator-fill strain" style="width:{% if item.detachment %}{% widthratio item.detachment 5 100 %}{% else %}0{% endif %}%"></i></div><b>{{ item.detachment|default:'—' }}</b></div>
+          <div class="indicator-row"><span data-i18n="efficacy_short">Эффективность</span><div class="indicator-track"><i class="indicator-fill positive" style="width:{% if item.efficacy %}{% widthratio item.efficacy 5 100 %}{% else %}0{% endif %}%"></i></div><b>{{ item.efficacy|default:'—' }}</b></div>
+        </div>
+      </div>{% endfor %}</div>{% else %}<div class="empty-state"><span>♡</span><p data-i18n="no_trend">Сохранённые отметки появятся здесь.</p><a href="{% url 'checkin' %}" class="primary-btn" data-i18n="start_weekly">Отметиться на этой неделе</a></div>{% endif %}
+      <p class="form-hint" data-i18n="association_notice">Изменения рядом по времени не доказывают причинность.</p>
+    </article>
+    <div class="report-stats"><article class="module-card stat-tile"><span data-i18n="record_count">Отметок за эту неделю</span><strong>{{ week_checkin_count }}</strong></article><article class="module-card stat-tile"><span data-i18n="recovery_done">Практики восстановления</span><strong>{{ week_activity_count }}</strong><small data-i18n="this_week">за эту неделю</small></article><article class="module-card stat-tile"><span data-i18n="shift_hours">Часы смен</span><strong>{{ week_hours }}</strong><small data-i18n="this_week">за эту неделю</small></article><article class="module-card stat-tile"><span data-i18n="workload_avg">Средняя оценка нагрузки</span><strong>{% if average_load %}{{ average_load }}/5{% else %}—{% endif %}</strong></article><article class="module-card suggestion-tile"><span>✳ <span data-i18n="suggestion">Идея</span></span><p data-i18n="report_intro">Эта сводка помогает заметить собственные тенденции; она не является медицинской оценкой.</p></article></div>
+  </div>
+  <div class="module-card report-caution"><h2 data-i18n="association_notice">Возможная связь не доказывает причинность.</h2><p><span data-i18n="paired_weeks">Недели с отметкой о самочувствии и записями о сменах:</span> {{ paired_weeks }}.</p><p data-i18n="need_more">Для выводов о личной динамике нужны отметки за несколько недель. Сравнение не показывает, что именно вызвало изменение.</p><a href="{% url 'workload' %}" class="text-link" data-i18n="nav_workload">Добавить смены →</a></div>
+</div></section>
+{% endblock %}

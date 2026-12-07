@@ -1,0 +1,14 @@
+<details class="fairy-widget" id="fairy-widget" aria-label="Mindora wellbeing companion">
+  <summary class="fairy-launch" id="fairy-launch"><span class="fairy-launch-icon">{% include 'support/fairy_character.html' %}</span><span data-i18n="fairy_button">Tap me</span></summary>
+  <div class="fairy-panel" id="fairy-panel">
+    <button class="fairy-close" id="fairy-close" type="button" aria-label="Close">×</button>
+    <div class="fairy-avatar" id="fairy-avatar">{% include 'support/fairy_character.html' %}</div>
+    <p class="fairy-question" data-i18n="fairy_question">How are you feeling right now?</p>
+    <div class="fairy-options" id="fairy-options">
+      <button type="button" data-mood="good" data-i18n="fairy_good">Good</button><button type="button" data-mood="okay" data-i18n="fairy_okay">Okay</button><button type="button" data-mood="low" data-i18n="fairy_low">Not great</button>
+    </div>
+    <div class="fairy-reply" id="fairy-reply" hidden></div>
+    <button class="fairy-again" id="fairy-again" type="button" data-i18n="fairy_ask_again" hidden>Ask me again</button>
+    <small data-i18n="fairy_privacy">This quick reply is not saved. You can skip it.</small>
+  </div>
+</details>
