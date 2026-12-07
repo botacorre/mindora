@@ -2,6 +2,7 @@ services:
   - type: web
     name: mindora-demo
     runtime: python
+    rootDir: Mindora-Render-demo
     plan: free
     buildCommand: pip install -r requirements-hosting.txt && python manage.py collectstatic --noinput
     startCommand: python manage.py migrate --noinput && gunicorn mindora.wsgi:application --bind "0.0.0.0:$PORT"
