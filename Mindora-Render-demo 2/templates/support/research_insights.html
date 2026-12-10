@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section-wrap member-page admin-page research-page" aria-labelledby="research-heading">
+  <div class="module-heading">
+    <h1 id="research-heading" data-i18n="research_title">Мониторинг признаков выгорания</h1>
+    <p data-i18n="research_intro">Сводка самооценок по трём признакам за последние восемь завершённых недель.</p>
+  </div>
+
+  <nav class="research-switch" aria-label="Research data source">
+    <a class="{% if not demo %}primary-btn small{% else %}soft-btn{% endif %}" href="{% url 'research_insights' %}"{% if not demo %} aria-current="page"{% endif %} data-i18n="research_real">Данные исследования</a>
+    <a class="{% if demo %}primary-btn small{% else %}soft-btn{% endif %}" href="{% url 'research_demo' %}"{% if demo %} aria-current="page"{% endif %} data-i18n="research_demo">Демо-данные</a>
+  </nav>
+
+  {% if demo %}
+    <p class="admin-boundary" data-i18n="research_demo_note">Демонстрация. Все числа вымышлены и подходят только для показа работы отчёта.</p>
+  {% elif not research_enabled %}
+    <p class="admin-boundary" data-i18n="research_disabled">Сбор для исследования выключен. Личные еженедельные отметки доступны участникам в их кабинетах.</p>
+  {% elif not latest %}
+    <p class="admin-boundary" data-i18n="research_empty">Пока недостаточно подходящих ответов. Отчёт появится после завершения недели, когда для публикации будет достаточно согласившихся участников.</p>
+  {% endif %}
+
+  {% if latest %}
+    <div class="research-section-heading">
+      <h2 data-i18n="research_latest">Последняя неделя с доступными данными</h2>
+      <time datetime="{{ latest.week|date:'Y-m-d' }}">{{ latest.week|date:'d.m.Y' }}</time>
+    </div>
+    <div class="admin-stat-grid research-stat-grid">
+      {% for cell in latest.cells %}
+        <article class="module-card">
+          <h3 data-i18n="{{ cell.key }}">{{ cell.label }}</h3>
+          {% if cell.visible %}
+            <strong>{{ cell.percent }}{% if not demo %}–&lt;{{ cell.percent_end }}{% endif %}%</strong>
+            {% if demo %}<meter min="0" max="100" value="{{ cell.percent }}" aria-hidden="true"></meter>{% endif %}
+            <p><span data-i18n="research_answers">Ответили</span> {{ cell.total }}{% if not demo %}–{{ cell.total_end }}{% endif %}</p>
+          {% else %}
+            <p data-i18n="research_hidden">Скрыто</p>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if latest %}
+    <div class="research-section-heading"><h2 id="research-history" data-i18n="research_history">Динамика по неделям</h2></div>
+    <div class="module-card admin-table-wrap research-table-wrap" tabindex="0" role="region" aria-labelledby="research-history">
+      <table class="admin-table research-table">
+        <thead><tr>
+          <th scope="col" data-i18n="research_week">Неделя с понедельника</th>
+          {% for field, key, label, cutoff in indicators %}<th scope="col" data-i18n="{{ key }}">{{ label }}</th>{% endfor %}
+        </tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <th scope="row"><time datetime="{{ row.week|date:'Y-m-d' }}">{{ row.week|date:'d.m.Y' }}</time></th>
+              {% for cell in row.cells %}
+                <td>
+                  {% if cell.visible %}
+                    <b>{{ cell.percent }}{% if not demo %}–&lt;{{ cell.percent_end }}{% endif %}%</b>
+                    <small><span data-i18n="research_answers">Ответили</span> {{ cell.total }}{% if not demo %}–{{ cell.total_end }}{% endif %}</small>
+                  {% else %}
+                    <span data-i18n="research_hidden">Скрыто</span>
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+
+  <section class="module-card research-method" aria-labelledby="research-method">
+    <h2 id="research-method" data-i18n="research_method">Как читать отчёт</h2>
+    <p data-i18n="research_method_scale">Процент показывает, какая доля участников, ответивших на конкретный вопрос, выбрала 4–5 по истощению или отстранённости либо 1–2 по ощущению эффективности. Пропущенные ответы исключаются для каждого вопроса отдельно.</p>
+    <p><span data-i18n="research_method_min">Минимум ответивших на вопрос</span> {{ min_answers }}. <span data-i18n="research_method_cell">Минимум по каждую сторону порога</span> {{ min_cell }}.</p>
+    <p data-i18n="research_method_privacy">Фактические результаты отображаются диапазонами. Имена, индивидуальные ответы, смены и содержимое дневников в сводку не включаются.</p>
+    <p data-i18n="research_method_limits">Состав ответивших может меняться от недели к неделе. Это данные добровольных самооценок, поэтому они не показывают распространённость выгорания среди всех медработников и не устанавливают его причины.</p>
+  </section>
+</section>
+{% endblock %}

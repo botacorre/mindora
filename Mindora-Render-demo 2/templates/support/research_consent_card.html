@@ -1,0 +1,16 @@
+{% if research_enabled or profile.research_consent_at %}
+<article class="module-card settings-card">
+  <h2 data-i18n="research_consent_title">Участие в исследовании</h2>
+  <p data-i18n="research_consent_info">Если вы согласитесь, новые ответы об истощении, отстранённости и ощущении эффективности смогут войти в групповой отчёт для дипломного исследования Mindora. Исследователи увидят сводные показатели без имён и отдельных ответов. Прежние записи, дневник и смены в отчёт не входят.</p>
+  <p data-i18n="research_consent_choice">Участие добровольное. Вы можете отозвать согласие здесь в любое время. Ваши ответы будут исключены из следующих расчётов отчёта. Все функции личного кабинета останутся доступными.</p>
+  <form method="post" action="{% url 'research_consent' %}">
+    {% csrf_token %}
+    {% if profile.research_consent_at %}
+      <p data-i18n="research_consent_active">Вы согласились участвовать.</p>
+      <button class="soft-btn" name="action" value="withdraw" type="submit" data-i18n="research_withdraw">Отозвать согласие</button>
+    {% elif research_enabled %}
+      <button class="soft-btn" name="action" value="join" type="submit" data-i18n="research_join">Согласиться на участие</button>
+    {% endif %}
+  </form>
+</article>
+{% endif %}

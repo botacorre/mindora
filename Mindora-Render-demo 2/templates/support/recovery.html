@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="recovery-section member-page">
+  <div class="section-wrap">
+    <div class="module-heading practice-heading">
+      <h1 data-i18n="practice_page_title">Время выдохнуть</h1>
+      <p data-i18n="practice_page_intro">Выберите короткую паузу и следуйте шагам в своём темпе. Закончить можно в любой момент.</p>
+    </div>
+    <div class="practice-layout">
+      <div class="practice-choices" aria-labelledby="practice-choices-title">
+        <h2 id="practice-choices-title" data-i18n="choose_practice">Выберите практику</h2>
+        {% for key, item in activities %}
+        <a class="practice-choice" href="?practice={{ key }}#practice-player"{% if selected == key %} aria-current="true"{% endif %}>
+          <span class="practice-choice-icon" aria-hidden="true">{{ item.icon }}</span>
+          <div>
+            <strong data-i18n="practice_{{ key }}_title">{{ item.title }}</strong>
+            <p data-i18n="practice_{{ key }}_summary">{{ item.summary }}</p>
+            <small>{{ item.minutes }} <span data-i18n="practice_minutes">мин.</span></small>
+          </div>
+          <span class="practice-choice-arrow" aria-hidden="true">↗</span>
+        </a>
+        {% endfor %}
+      </div>
+      <article class="practice-player module-card" id="practice-player" data-practice="{{ selected }}" data-minutes="{{ practice.minutes }}" aria-labelledby="practice-player-title">
+        <h2 id="practice-player-title" tabindex="-1" data-i18n="practice_{{ selected }}_title">{{ practice.title }}</h2>
+        <p class="practice-summary" data-i18n="practice_{{ selected }}_summary">{{ practice.summary }}</p>
+        <div class="practice-visual" aria-hidden="true">
+          <div class="practice-orbit"><span data-practice-symbol>{{ practice.icon }}</span></div>
+        </div>
+        {% if selected == 'breathing' %}
+          <div class="practice-clock" data-practice-clock hidden>
+            <p data-practice-phase role="status"></p>
+            <span data-practice-time role="timer">2:00</span>
+          </div>
+          <p class="practice-note" data-i18n="practice_comfort">Если стало некомфортно, остановитесь и дышите как обычно.</p>
+        {% endif %}
+        <button type="button" class="primary-btn small" data-practice-start data-i18n="{% if selected == 'breathing' %}practice_start_breathing{% else %}practice_start{% endif %}" hidden>
+          {% if selected == 'breathing' %}Начать дыхание на две минуты{% else %}Начать практику{% endif %}
+        </button>
+        <p class="practice-position" data-practice-position hidden>
+          <span data-i18n="practice_step_label">Шаг</span> <span data-practice-number>1</span>/{{ practice.steps|length }}
+        </p>
+        <ol class="practice-steps" data-practice-steps>
+          {% for icon, title, body in practice.steps %}
+            <li data-practice-item data-icon="{{ icon }}">
+              <h3 tabindex="-1" data-i18n="practice_{{ selected }}_step_{{ forloop.counter }}_title">{{ title }}</h3>
+              <p data-i18n="practice_{{ selected }}_step_{{ forloop.counter }}_body">{{ body }}</p>
+            </li>
+          {% endfor %}
+        </ol>
+        <div class="practice-controls" data-practice-controls hidden>
+          <button type="button" class="soft-btn" data-practice-back data-i18n="practice_back">Назад</button>
+          <button type="button" class="primary-btn small" data-practice-next data-i18n="practice_next">Следующий шаг</button>
+          <button type="button" class="primary-btn small" data-practice-finish data-i18n="practice_finish">Завершить практику</button>
+          <button type="button" class="text-link" data-practice-stop data-i18n="practice_stop">Остановиться</button>
+        </div>
+        <div class="practice-save" data-practice-save>
+          <p class="practice-finished" data-practice-done tabindex="-1" data-i18n="practice_done" hidden>Вы уделили себе немного времени. Сохраните практику, если хотите отметить её в саду.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="activity" value="{{ selected }}">
+            <button type="submit" class="soft-btn" data-i18n="practice_save">Сохранить в прогрессе</button>
+          </form>
+          <button type="button" class="text-link" data-practice-restart data-i18n="practice_restart" hidden>Начать заново</button>
+        </div>
+        {% if selected == 'reflection' %}
+          <a class="text-link practice-journal" href="{% url 'journal' %}" data-i18n="practice_open_journal">Открыть личный дневник ↗</a>
+        {% endif %}
+      </article>
+    </div>
+    <div class="history-strip">
+      <h2 data-i18n="activity_history">Недавние практики</h2>
+      {% if logs %}
+        <ul>{% for label, time in logs %}<li><span data-i18n="{{ label.0 }}">{{ label.1 }}</span><time>{{ time|date:'d.m H:i' }}</time></li>{% endfor %}</ul>
+      {% else %}
+        <p data-i18n="no_records">Сохранённых записей пока нет.</p>
+      {% endif %}
+      <a href="{% url 'garden' %}" class="text-link" data-i18n="garden_open">Открыть мой сад ↗</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
