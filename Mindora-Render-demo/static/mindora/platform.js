@@ -3,7 +3,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   let catalog = {};
-  const catalogReady = fetch('/static/mindora/translations.json?v=copy3')
+  const catalogReady = fetch('/static/mindora/translations.json?v=mobile4')
     .then(response => response.json())
     .catch(() => ({}));
   let language = document.documentElement.lang || localStorage.getItem('mindora-language') || 'ru';
@@ -43,11 +43,25 @@
 
   const menuButton = $('#menu-toggle');
   const nav = $('#main-nav');
+  function closeMenu() {
+    nav?.classList.remove('open');
+    menuButton?.setAttribute('aria-expanded', 'false');
+  }
   menuButton?.addEventListener('click', () => {
     const opened = nav.classList.toggle('open');
-    menuButton.setAttribute('aria-expanded', opened ? 'true' : 'false');
+    menuButton.setAttribute('aria-expanded', String(opened));
   });
-  $$('#main-nav a').forEach(link => link.addEventListener('click', () => nav.classList.remove('open')));
+  $$('#main-nav a').forEach(link => link.addEventListener('click', closeMenu));
+  document.addEventListener('click', event => {
+    if (nav?.classList.contains('open') && !event.target.closest('.site-header')) closeMenu();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && nav?.classList.contains('open')) {
+      closeMenu();
+      menuButton?.focus();
+    }
+  });
+  window.matchMedia?.('(max-width: 1280px)').addEventListener?.('change', closeMenu);
 
   const accountType = $('#id_account_type');
   const workerFields = $('#worker-fields');
