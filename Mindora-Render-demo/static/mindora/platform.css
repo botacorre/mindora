@@ -273,3 +273,51 @@ main,.footer{position:relative;z-index:1}
   .practice-orbit { transition: none; transform: none !important; }
   .garden-watered .care-glint { animation: none; }
 }
+
+/* Keep account names legible beside the short greeting, including long aliases. */
+.dashboard .dash-head > div {
+  min-width: 0;
+}
+.dashboard .dash-head h1 {
+  font: 500 clamp(21px, 2.6vw, 29px)/1.3 var(--display);
+  letter-spacing: normal;
+  margin: 0 0 6px;
+}
+.dashboard .dash-head h2 {
+  font: 600 clamp(30px, 4vw, 44px)/1.2 var(--display);
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.dashboard .dash-head p {
+  margin-top: 14px;
+  max-width: 37rem;
+}
+.public-next-links a.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 22px;
+  min-height: 48px;
+  background: var(--green);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: normal;
+  text-align: center;
+}
+.public-next-links a.primary-btn:hover {
+  background: #254a3b;
+  color: #fff;
+}
+.public-next-links a.primary-btn:focus-visible {
+  outline: 3px solid #78986a;
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .public-next-links a.primary-btn {
+    align-self: flex-start;
+    max-width: 100%;
+  }
+}

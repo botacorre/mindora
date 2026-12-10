@@ -6,7 +6,7 @@
   <title>Mindora</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'mindora/styles.css' %}"><link rel="stylesheet" href="{% static 'mindora/platform.css' %}?v=recovery2">
+  <link rel="stylesheet" href="{% static 'mindora/styles.css' %}"><link rel="stylesheet" href="{% static 'mindora/platform.css' %}?v=copy3">
 </head>
 <body data-user-id="{{ request.user.id|default:'guest' }}">
   <div class="ambient-cloud-layer" id="ambient-clouds" aria-hidden="true"></div>
@@ -57,5 +57,5 @@
   <main>{% block content %}{% endblock %}</main>
   <footer class="footer"><a class="brand" href="{% url 'home' %}"><span class="brand-mark">m</span><span>mind<span class="brand-light">ora</span></span></a><p data-i18n="footer_note">Забота о благополучии медицинских работников.</p><nav class="footer-public-nav" aria-label="Mindora information"><a href="{% url 'public_about' %}" data-i18n="nav_public_about">О Mindora</a><a href="{% url 'healthcare_work' %}" data-i18n="nav_healthcare_work">Работа медиков</a><a href="{% url 'burnout_evidence' %}" data-i18n="nav_burnout_evidence">Факты о выгорании</a><a href="{% url 'how_it_works' %}" data-i18n="nav_how_it_works">Как это работает</a><a href="{% url 'public_resources' %}" data-i18n="nav_learn">Материалы</a></nav><div><a href="{% url 'privacy' %}" data-i18n="privacy_link">Конфиденциальность</a><span>© 2026 Mindora</span></div></footer>
   <div class="toast" id="toast" role="status"></div>
-  <script src="{% static 'mindora/platform.js' %}?v=recovery2" defer></script>{% block scripts %}{% endblock %}
+  <script src="{% static 'mindora/platform.js' %}?v=copy3" defer></script>{% block scripts %}{% endblock %}
 </body></html>
