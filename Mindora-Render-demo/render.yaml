@@ -5,7 +5,7 @@ services:
     rootDir: Mindora-Render-demo
     plan: free
     buildCommand: pip install -r requirements-hosting.txt && python manage.py collectstatic --noinput
-    startCommand: python manage.py migrate --noinput && gunicorn mindora.wsgi:application --bind "0.0.0.0:$PORT"
+    startCommand: python manage.py migrate --noinput && (python manage.py createsuperuser --noinput || true) && gunicorn mindora.wsgi:application --bind "0.0.0.0:$PORT"
     envVars:
       - key: DJANGO_SETTINGS_MODULE
         value: mindora.hosting
