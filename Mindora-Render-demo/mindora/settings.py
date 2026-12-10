@@ -62,3 +62,4 @@ CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
+RESEARCH_COLLECTION_ENABLED = os.environ.get("MINDORA_ENABLE_RESEARCH") == "1"

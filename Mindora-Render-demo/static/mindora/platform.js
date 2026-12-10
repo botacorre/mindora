@@ -3,13 +3,15 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   let catalog = {};
+  const catalogReady = fetch('/static/mindora/translations.json?v=recovery2')
+    .then(response => response.json())
+    .catch(() => ({}));
   let language = document.documentElement.lang || localStorage.getItem('mindora-language') || 'ru';
 
-  fetch('/static/mindora/translations.json').then(r => r.json()).then(data => {
+  catalogReady.then(data => {
     catalog = data;
-    if (!catalog[language]) language = 'ru';
     applyLanguage();
-  }).catch(() => {});
+  });
 
   function applyLanguage() {
     document.documentElement.lang = language;
@@ -17,7 +19,7 @@
     if (picker) picker.value = language;
     $$('[data-i18n]').forEach(el => {
       const text = catalog[language]?.[el.dataset.i18n];
-      if (text) el.innerHTML = text;
+      if (typeof text === 'string') el.innerHTML = text;
     });
     $$('[data-i18n-placeholder]').forEach(el => {
       const text = catalog[language]?.[el.dataset.i18nPlaceholder];
@@ -89,33 +91,57 @@
   // The member companion gives optional, non-clinical support. Answers stay in this page only.
   const fairy = $('#fairy-widget');
   if (fairy) {
-    const launch = $('#fairy-launch'); const close = $('#fairy-close');
-    const reply = $('#fairy-reply'); const options = $('#fairy-options'); const again = $('#fairy-again');
-    function resetQuestion() {
+    const launch = $('#fairy-launch');
+    const close = $('#fairy-close');
+    const question = $('#fairy-question');
+    const options = $('#fairy-options');
+    const reply = $('#fairy-reply');
+    const response = $('#fairy-response');
+    const help = $('#fairy-help');
+    const again = $('#fairy-again');
+    const buttons = $$('[data-mood]', options);
+    const fallbackQuestion = {
+      prompt: 'Как вы себя сейчас чувствуете?',
+      options: ['Хорошо', 'Нормально', 'Не очень'],
+    };
+    let nextIndex = 0;
+
+    function showQuestion(focusAnswer = false) {
+      const questions = catalog[language]?.fairy_questions || [fallbackQuestion];
+      const current = questions[nextIndex % questions.length];
+      nextIndex += 1;
       fairy.dataset.active = 'true';
       fairy.dataset.emotion = 'asking';
+      question.textContent = current.prompt;
+      buttons.forEach((button, index) => { button.textContent = current.options[index]; });
       options.hidden = false;
       reply.hidden = true;
       again.hidden = true;
+      if (focusAnswer) buttons[0].focus();
     }
-    fairy.addEventListener('toggle', () => {
-      if (fairy.open) resetQuestion();
-      else {
+
+    fairy.addEventListener('toggle', async () => {
+      if (!fairy.open) {
         fairy.dataset.active = 'false';
         fairy.dataset.emotion = 'idle';
+        return;
       }
+      await catalogReady;
+      if (fairy.open) showQuestion();
     });
     close.addEventListener('click', () => {
       fairy.open = false;
       launch.focus();
     });
-    again.addEventListener('click', resetQuestion);
-    function translate(key, fallback) { return catalog[language]?.[key] || fallback; }
+    again.addEventListener('click', () => showQuestion(true));
+
     function screenCelebration(kind) {
+      if (reduceMotion) return;
+      $$('.fairy-particle').forEach(bit => bit.remove());
       const glyph = kind === 'heart' ? '♥' : '✦';
       const count = Math.min(34, Math.max(22, Math.round(window.innerWidth / 32)));
       for (let i = 0; i < count; i++) {
-        const bit = document.createElement('i'); bit.className = `companion-burst ${kind}`; bit.textContent = glyph;
+        const bit = document.createElement('i'); bit.className = `companion-burst fairy-particle ${kind}`; bit.textContent = glyph; bit.setAttribute('aria-hidden', 'true');
         bit.style.left = `${Math.random() * Math.max(1, window.innerWidth - 20)}px`;
         bit.style.top = `${Math.random() * Math.max(1, window.innerHeight - 90)}px`;
         bit.style.setProperty('--dx', `${Math.random() * 46 - 23}px`);
@@ -125,46 +151,158 @@
         document.body.append(bit); setTimeout(() => bit.remove(), 3000);
       }
     }
-    function floatHearts() { screenCelebration('heart'); }
-    function floatStars() { screenCelebration('star'); }
-    $$('.fairy-options [data-mood]').forEach(button => button.addEventListener('click', () => {
-      const mood = button.dataset.mood; options.hidden = true; reply.hidden = false; again.hidden = false;
-      if (mood === 'low') {
-        fairy.dataset.emotion = 'concerned';
-        reply.innerHTML = `${translate('fairy_reply_low','Thank you for telling me. You do not have to carry this alone.')}<div class="fairy-help-links"><a href="/app/journal/">${translate('fairy_journal_link','Write in your private journal')}</a><a href="/app/psychologists/">${translate('fairy_psych_link','Find a verified psychologist')}</a><span>${translate('fairy_trusted_link','You could also reach out to someone you trust.')}</span></div>`;
-        floatHearts();
-      } else if (mood === 'good') {
-        fairy.dataset.emotion = 'happy';
-        reply.textContent = translate('fairy_reply_good','I am glad things feel good right now. Take this moment as it comes.'); floatStars();
-      } else {
-        fairy.dataset.emotion = 'calm';
-        reply.textContent = translate('fairy_reply_okay','Thanks for checking in. It is okay if feelings are mixed; you can take one small pause.'); floatStars();
-      }
+    const reactions = {
+      good: ['happy', 'star', 'Здорово, что сейчас вам легче. Эти звёздочки для вас.'],
+      okay: ['calm', 'star', 'Спасибо, что поделились. Можно сделать небольшую паузу.'],
+      low: ['concerned', 'heart', 'Спасибо, что поделились. Эти сердечки для вас. Можно начать с маленького шага.'],
+    };
+    buttons.forEach(button => button.addEventListener('click', () => {
+      const mood = button.dataset.mood;
+      const [emotion, effect, fallback] = reactions[mood];
+      fairy.dataset.emotion = emotion;
+      options.hidden = true;
+      reply.hidden = false;
+      help.hidden = mood !== 'low';
+      again.hidden = false;
+      response.textContent = catalog[language]?.[`fairy_reply_${mood}`] || fallback;
+      response.focus();
+      screenCelebration(effect);
     }));
   }
 
-  const timerButton = $('#breathing-start');
-  if (timerButton) {
-    const word = $('#breath-word');
-    const readout = $('#timer-readout');
-    let interval = null;
-    timerButton.addEventListener('click', () => {
-      if (interval) { clearInterval(interval); interval = null; }
-      let remaining = Number(timerButton.dataset.seconds || 120);
-      timerButton.disabled = true;
-      const started = Date.now();
-      const tick = () => {
-        remaining = Math.max(0, Number(timerButton.dataset.seconds || 120) - Math.floor((Date.now() - started) / 1000));
-        const phase = Math.floor((Number(timerButton.dataset.seconds || 120) - remaining) % 10);
-        word.textContent = phase < 4 ? (language === 'ru' ? 'Вдох' : language === 'kk' ? 'Дем алу' : 'Breathe in') : (language === 'ru' ? 'Выдох' : language === 'kk' ? 'Дем шығару' : 'Breathe out');
-        readout.textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
-        if (!remaining) {
-          clearInterval(interval); interval = null; timerButton.disabled = false;
-          word.textContent = language === 'ru' ? 'Готово' : language === 'kk' ? 'Дайын' : 'Complete';
-        }
-      };
-      tick(); interval = setInterval(tick, 250);
+  const sun = $('#sun-button');
+  if (sun) {
+    const message = $('#sun-message');
+    let nextMessage = 0;
+    let hideMessage;
+    sun.addEventListener('click', async () => {
+      await catalogReady;
+      const affirmations = catalog[language]?.sun_affirmations || [
+        'Вдохните. У вас есть время.', 'Вы так же важны, как и ваша работа.',
+      ];
+      message.textContent = affirmations[nextMessage % affirmations.length];
+      nextMessage += 1;
+      message.classList.add('sun-message-visible');
+      clearTimeout(hideMessage);
+      hideMessage = setTimeout(() => {
+        message.classList.remove('sun-message-visible');
+        message.textContent = '';
+      }, 6200);
+      const rect = sun.getBoundingClientRect();
+      if (!reduceMotion) burstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 'sun');
     });
+  }
+
+  const player = $('[data-practice]');
+  if (player) {
+    const get = name => $(`[data-practice-${name}]`, player);
+    const breathing = player.dataset.practice === 'breathing';
+    const steps = $$('[data-practice-item]', player);
+    const start = get('start');
+    const position = get('position');
+    const controls = get('controls');
+    const save = get('save');
+    const done = get('done');
+    const clock = get('clock');
+    const back = get('back');
+    const next = get('next');
+    const finish = get('finish');
+    const stop = get('stop');
+    const restart = get('restart');
+    const symbol = get('symbol');
+    const initialSymbol = symbol.textContent;
+    let index = 0;
+    let interval = null;
+
+    function showStep(stepIndex) {
+      index = stepIndex;
+      const step = steps[index];
+      steps.forEach((item, itemIndex) => { item.hidden = itemIndex !== index; });
+      get('number').textContent = index + 1;
+      symbol.textContent = step.dataset.icon;
+      player.dataset.step = index + 1;
+      back.hidden = breathing || index === 0;
+      next.hidden = breathing || index === steps.length - 1;
+      finish.hidden = breathing || index !== steps.length - 1;
+      $('h3', step).focus({preventScroll: true});
+    }
+
+    function stopTimer() {
+      clearInterval(interval);
+      interval = null;
+      delete player.dataset.phase;
+      if (clock) clock.hidden = true;
+    }
+
+    function reset() {
+      stopTimer();
+      player.dataset.state = 'ready';
+      delete player.dataset.step;
+      start.hidden = false;
+      position.hidden = true;
+      controls.hidden = true;
+      save.hidden = true;
+      done.hidden = true;
+      restart.hidden = true;
+      steps.forEach((step, i) => { step.hidden = !breathing || i !== 0; });
+      symbol.textContent = initialSymbol;
+    }
+
+    function complete() {
+      stopTimer();
+      player.dataset.state = 'done';
+      controls.hidden = true;
+      position.hidden = true;
+      if (breathing) steps.forEach((step, i) => { step.hidden = i !== steps.length - 1; });
+      symbol.textContent = '✧';
+      save.hidden = false;
+      done.hidden = false;
+      restart.hidden = false;
+      done.focus({preventScroll: true});
+    }
+
+    function runBreathingTimer() {
+      clock.hidden = false;
+      const time = get('time');
+      const phase = get('phase');
+      const duration = Number(player.dataset.minutes) * 60;
+      const startTime = performance.now();
+      function tick() {
+        const elapsed = Math.floor((performance.now() - startTime) / 1000);
+        const remaining = Math.max(0, duration - elapsed);
+        time.textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+        if (remaining === 0) {
+          complete();
+          return;
+        }
+        const phaseName = elapsed % 10 < 4 ? 'in' : 'out';
+        if (player.dataset.phase !== phaseName) {
+          player.dataset.phase = phaseName;
+          const fallback = phaseName === 'in' ? 'Вдох' : 'Выдох';
+          phase.dataset.i18n = `practice_breath_${phaseName}`;
+          phase.textContent = catalog[language]?.[phase.dataset.i18n] || fallback;
+        }
+      }
+      tick();
+      interval = setInterval(tick, 200);
+    }
+
+    start.addEventListener('click', () => {
+      player.dataset.state = 'active';
+      start.hidden = true;
+      controls.hidden = false;
+      position.hidden = breathing;
+      showStep(breathing ? 1 : 0);
+      if (breathing) runBreathingTimer();
+    });
+    next.addEventListener('click', () => showStep(index + 1));
+    back.addEventListener('click', () => showStep(index - 1));
+    finish.addEventListener('click', complete);
+    [stop, restart].forEach(button => button.addEventListener('click', () => {
+      reset();
+      start.focus({preventScroll: true});
+    }));
+    reset();
   }
 
   const finder = $('#finder-topic');
@@ -194,11 +332,15 @@
       }
       return;
     }
-    const ring = document.createElement('i'); ring.className = 'firework-ring'; ring.style.left = `${x}px`; ring.style.top = `${y}px`; document.body.append(ring); setTimeout(() => ring.remove(), 900);
+    const isSun = kind === 'sun';
+    if (isSun) $$('.sun-particle').forEach(bit => bit.remove());
+    const ring = document.createElement('i'); ring.setAttribute('aria-hidden', 'true'); ring.className = isSun ? 'firework-ring sun-particle' : 'firework-ring'; ring.style.left = `${x}px`; ring.style.top = `${y}px`; document.body.append(ring); setTimeout(() => ring.remove(), 900);
     const colors = ['#f2c45e', '#83a779', '#e89a83', '#d2c6e9', '#9ec8bd'];
-    for (let i = 0; i < 18; i++) {
-      const bit = document.createElement('i'); bit.className = 'confetti-burst'; bit.style.left = `${x}px`; bit.style.top = `${y}px`; bit.style.background = colors[i % colors.length];
-      const angle = i * Math.PI * 2 / 18; const distance = 42 + (i % 4) * 15;
+    const count = isSun ? 8 : 18;
+    for (let i = 0; i < count; i++) {
+      const bit = document.createElement('i'); bit.className = isSun ? 'confetti-burst sun-particle' : 'confetti-burst'; bit.setAttribute('aria-hidden', 'true'); bit.style.left = `${x}px`; bit.style.top = `${y}px`; bit.style.background = colors[i % colors.length];
+      const angle = i * Math.PI * 2 / count;
+      const distance = isSun ? 22 + (i % 3) * 9 : 42 + (i % 4) * 15;
       bit.style.setProperty('--dx', `${Math.cos(angle) * distance}px`); bit.style.setProperty('--dy', `${Math.sin(angle) * distance}px`);
       document.body.append(bit); setTimeout(() => bit.remove(), 1100);
     }

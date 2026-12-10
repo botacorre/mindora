@@ -6,7 +6,7 @@
   <title>Mindora</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'mindora/styles.css' %}"><link rel="stylesheet" href="{% static 'mindora/platform.css' %}?v=fairy2">
+  <link rel="stylesheet" href="{% static 'mindora/styles.css' %}"><link rel="stylesheet" href="{% static 'mindora/platform.css' %}?v=recovery2">
 </head>
 <body data-user-id="{{ request.user.id|default:'guest' }}">
   <div class="ambient-cloud-layer" id="ambient-clouds" aria-hidden="true"></div>
@@ -31,8 +31,11 @@
           <a href="{% url 'journal' %}" data-i18n="private_journal">Дневник</a>
           <a href="{% url 'report' %}" data-i18n="nav_progress">Отчёты</a>
           <details class="nav-more"><summary data-i18n="nav_more">Ещё</summary><div class="nav-drop">
-            <a href="{% url 'workload' %}" data-i18n="nav_workload">Нагрузка</a><a href="{% url 'resources' %}" data-i18n="nav_resources">Материалы</a><a href="{% url 'community' %}" data-i18n="nav_community">Сообщество</a><a href="{% url 'psychologist_directory' %}" data-i18n="find_psychologist">Найти психолога</a><a href="{% url 'settings' %}" data-i18n="nav_settings">Настройки</a>
+            <a href="{% url 'garden' %}" data-i18n="garden_nav">Мой сад</a><a href="{% url 'workload' %}" data-i18n="nav_workload">Нагрузка</a><a href="{% url 'resources' %}" data-i18n="nav_resources">Материалы</a><a href="{% url 'community' %}" data-i18n="nav_community">Сообщество</a><a href="{% url 'psychologist_directory' %}" data-i18n="find_psychologist">Найти психолога</a><a href="{% url 'settings' %}" data-i18n="nav_settings">Настройки</a>
           </div></details>
+        {% endif %}
+        {% if request.user.is_staff and perms.support.view_research_insights %}
+          <a href="{% url 'research_insights' %}" data-i18n="research_nav">Исследование</a>
         {% endif %}
       {% else %}
         <a href="{% url 'public_about' %}" data-i18n="nav_public_about">О Mindora</a><a href="{% url 'healthcare_work' %}" data-i18n="nav_healthcare_work">Работа медиков</a><a href="{% url 'burnout_evidence' %}" data-i18n="nav_burnout_evidence">Факты о выгорании</a><a href="{% url 'how_it_works' %}" data-i18n="nav_how_it_works">Как это работает</a><a href="{% url 'public_resources' %}" data-i18n="nav_learn">Материалы</a><a class="mobile-auth-link" href="{% url 'login' %}" data-i18n="sign_in">Войти</a>
@@ -54,5 +57,5 @@
   <main>{% block content %}{% endblock %}</main>
   <footer class="footer"><a class="brand" href="{% url 'home' %}"><span class="brand-mark">m</span><span>mind<span class="brand-light">ora</span></span></a><p data-i18n="footer_note">Забота о благополучии медицинских работников.</p><nav class="footer-public-nav" aria-label="Mindora information"><a href="{% url 'public_about' %}" data-i18n="nav_public_about">О Mindora</a><a href="{% url 'healthcare_work' %}" data-i18n="nav_healthcare_work">Работа медиков</a><a href="{% url 'burnout_evidence' %}" data-i18n="nav_burnout_evidence">Факты о выгорании</a><a href="{% url 'how_it_works' %}" data-i18n="nav_how_it_works">Как это работает</a><a href="{% url 'public_resources' %}" data-i18n="nav_learn">Материалы</a></nav><div><a href="{% url 'privacy' %}" data-i18n="privacy_link">Конфиденциальность</a><span>© 2026 Mindora</span></div></footer>
   <div class="toast" id="toast" role="status"></div>
-  <script src="{% static 'mindora/platform.js' %}?v=fairy2" defer></script>{% block scripts %}{% endblock %}
+  <script src="{% static 'mindora/platform.js' %}?v=recovery2" defer></script>{% block scripts %}{% endblock %}
 </body></html>

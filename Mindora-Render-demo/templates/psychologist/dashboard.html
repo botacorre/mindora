@@ -1,7 +1,61 @@
-{% extends 'base.html' %}{% block title %}<span data-i18n="psych_portal">Кабинет психолога</span>{% endblock %}
-{% block content %}<section class="section-wrap member-page psych-page"><div class="section-label">MINDORA / <span data-i18n="psych_portal">КАБИНЕТ ПСИХОЛОГА</span></div><div class="module-heading"><h1 data-i18n="psych_title">Пространство<br><em>поддержки.</em></h1><p data-i18n="psych_intro">Здесь отображаются только запросы пользователей, которые сами выбрали вас и согласились поделиться еженедельными отметками.</p></div>
-{% if not profile.credential_verified %}<div class="notice notice-error" data-i18n="psych_unverified">Доступ к кабинету закрыт, пока администратор не проверит профессиональные данные.</div>{% endif %}
-<article class="module-card psych-ethics"><h2 data-i18n="psych_privacy_title">Границы доступа</h2><p data-i18n="psych_privacy_body">Вы увидите только еженедельные отметки активных клиентов. Данные о нагрузке, практиках и публикациях сообщества не раскрываются. Это учебный прототип, не медицинская карта и не инструмент экстренной помощи.</p></article>
-<div class="psych-columns"><article class="module-card"><div class="section-label" data-i18n="psych_pending">ЗАПРОСЫ НА ПОДДЕРЖКУ</div><ul class="entry-list">{% for item in pending_connections %}<li><div><b>{{ item.member.username }}</b><span data-i18n="consent_pending">Пользователь дал согласие на передачу недельных отметок после вашего принятия.</span></div><div class="psych-actions"><form method="post" action="{% url 'connection_action' item.id %}">{% csrf_token %}<button class="soft-btn" name="action" value="accept" data-i18n="accept_request">Принять</button><button class="soft-btn" name="action" value="decline" data-i18n="decline_request">Отклонить</button></form></div></li>{% empty %}<li data-i18n="no_psych_requests">Новых запросов нет.</li>{% endfor %}</ul></article>
-<article class="module-card"><div class="section-label" data-i18n="psych_clients">АКТИВНЫЕ КЛИЕНТЫ</div><ul class="entry-list">{% for item in active_connections %}<li><div><b>{{ item.member.username }}</b><span data-i18n="shared_weekly_data">Доступны еженедельные отметки (с согласия пользователя).</span></div><a class="soft-btn" href="{% url 'psychologist_client' item.id %}" data-i18n="view_shared_checkins">Открыть отметки</a></li>{% empty %}<li data-i18n="no_psych_clients">Активных подключений пока нет.</li>{% endfor %}</ul></article></div>
-<p class="form-hint" data-i18n="psych_contact_note">Mindora не передаёт контакты пользователей и не предоставляет чат. Для консультации используйте отдельно согласованный безопасный канал.</p></section>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<section class="section-wrap member-page psych-page" aria-labelledby="psych-title">
+  <div class="module-heading">
+    <h1 id="psych-title" data-i18n="psych_workspace">Кабинет психолога</h1>
+    <p data-i18n="psych_intro">Здесь отображаются только запросы пользователей, которые сами выбрали вас и согласились поделиться еженедельными отметками.</p>
+  </div>
+  <div class="admin-stat-grid">
+    <article class="module-card"><span data-i18n="psych_inbox">Новые запросы</span><strong>{{ pending_connections|length }}</strong></article>
+    <article class="module-card"><span data-i18n="psych_clients">Активные подключения</span><strong>{{ active_connections|length }}</strong></article>
+    <article class="module-card"><span data-i18n="psych_to_review">Есть отметки для просмотра</span><strong>{{ review_count }}</strong></article>
+  </div>
+  <div class="psych-columns">
+    <article class="module-card">
+      <h2 data-i18n="psych_inbox">Новые запросы</h2>
+      <ul class="entry-list">
+        {% for item in pending_connections %}
+          <li>
+            <div><b>{{ item.member.username }}</b><time datetime="{{ item.requested_at|date:'c' }}">{{ item.requested_at|date:'d.m.Y' }}</time><span data-i18n="consent_pending">Отметки станут доступны после принятия запроса.</span></div>
+            <div class="psych-actions">
+              <form method="post" action="{% url 'connection_action' item.id %}">
+                {% csrf_token %}
+                <button type="submit" class="soft-btn" name="action" value="accept" data-i18n="accept_request">Принять</button>
+                <button type="submit" class="soft-btn" name="action" value="decline" data-i18n="decline_request">Отклонить</button>
+              </form>
+            </div>
+          </li>
+        {% empty %}<li data-i18n="no_psych_requests">Новых запросов нет.</li>{% endfor %}
+      </ul>
+    </article>
+    <article class="module-card">
+      <h2 data-i18n="psych_clients">Активные подключения</h2>
+      <ul class="entry-list">
+        {% for item in active_connections %}
+          <li>
+            <div>
+              <b>{{ item.member.username }}</b>
+              {% if item.latest_week %}
+                <span><span data-i18n="psych_latest_week">Последняя неделя</span> <time datetime="{{ item.latest_week|date:'Y-m-d' }}">{{ item.latest_week|date:'d.m.Y' }}</time></span>
+                {% if item.needs_review %}<span class="status-pill" data-i18n="psych_unreviewed">Новые или обновлённые отметки</span>{% endif %}
+              {% else %}
+                <span data-i18n="no_shared_checkins">Пока нет еженедельных отметок.</span>
+              {% endif %}
+            </div>
+            <a class="soft-btn" href="{% url 'psychologist_client' item.id %}" data-i18n="view_shared_checkins">Открыть отметки</a>
+          </li>
+        {% empty %}<li data-i18n="no_psych_clients">Активных подключений пока нет.</li>{% endfor %}
+      </ul>
+    </article>
+  </div>
+  <div class="support-panel">
+    <div><h2 data-i18n="psych_demo_title">Демо-карточка</h2><p data-i18n="psych_demo_intro">Посмотрите пример динамики по вымышленным данным.</p></div>
+    <a class="primary-btn small" href="{% url 'psychologist_demo' %}" data-i18n="psych_open_demo">Открыть демо</a>
+  </div>
+  <article class="module-card psych-ethics">
+    <h2 data-i18n="psych_privacy_title">Границы доступа</h2>
+    <p data-i18n="psych_privacy_body">Вы увидите только еженедельные отметки активных клиентов.</p>
+    <a class="soft-btn" href="{% url 'burnout_evidence' %}" data-i18n="nav_burnout_evidence">Факты о выгорании</a>
+  </article>
+</section>
+{% endblock %}

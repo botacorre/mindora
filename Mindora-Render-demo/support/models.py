@@ -12,6 +12,7 @@ class UserProfile(models.Model):
     specialties = models.CharField(max_length=240, blank=True)
     public_bio = models.TextField(blank=True)
     contact_instructions = models.CharField(max_length=300, blank=True, help_text="Optional safe instructions for arranging an appointment")
+    research_consent_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     def clean(self):
         if self.credential_verified and (self.role != "psychologist" or not self.credential_reference.strip()):
@@ -29,6 +30,8 @@ class CareConnection(models.Model):
     checkin_sharing_consent = models.BooleanField(default=True)
     requested_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    reviewed_through = models.DateTimeField(null=True, blank=True)
+    suggested_resource = models.CharField(max_length=24, blank=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["member", "psychologist"], name="one_care_connection_per_pair")]
@@ -52,6 +55,7 @@ class WeeklyCheckIn(models.Model):
     class Meta:
         ordering = ["-week_start"]
         constraints = [models.UniqueConstraint(fields=["user", "week_start"], name="one_checkin_per_user_week")]
+        permissions = [("view_research_insights", "Can view aggregate research insights")]
 
     def __str__(self):
         return f"{self.user.username}: {self.week_start}"
@@ -77,15 +81,25 @@ class RecoveryActivity(models.Model):
         ("grounding", "Three-minute grounding"),
         ("reflection", "Five-minute reflection"),
         ("transition", "After-shift transition"),
+        ("garden_water", "Water break"),
+        ("garden_shoulders", "Release your shoulders"),
+        ("garden_light", "Look towards daylight"),
+        ("garden_pause", "Quiet pause"),
+        ("garden_kindness", "A kind thought"),
+        ("garden_senses", "Notice your surroundings"),
     ]
     POINTS = 10
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="recovery_activities")
     activity = models.CharField(max_length=20, choices=ACTIVITY_CHOICES)
     minutes = models.PositiveSmallIntegerField(default=2)
     completed_at = models.DateTimeField(auto_now_add=True)
+    garden_day = models.DateField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ["-completed_at"]
+        constraints = [models.UniqueConstraint(
+            fields=["user", "activity", "garden_day"], name="one_garden_step_per_activity_day",
+        )]
 
 
 class WorkloadEntry(models.Model):

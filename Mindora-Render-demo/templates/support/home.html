@@ -20,4 +20,11 @@
 </div></section>
 <section class="home-signup"><div class="section-wrap home-signup-inner"><div><span class="section-label" data-i18n="home_join_label">ЕСЛИ ВАМ ЭТО ПОДХОДИТ</span><h2 data-i18n="home_join_title">Сделайте место<br><em>для себя.</em></h2><p data-i18n="home_join_desc">Создайте личный кабинет, чтобы отмечать самочувствие раз в неделю, сохранять практики восстановления и замечать свои тенденции.</p></div><div class="home-join-actions"><a class="primary-btn" href="{% url 'signup' %}" data-i18n="join">Создать аккаунт <span>↗</span></a><a class="text-link" href="{% url 'login' %}" data-i18n="sign_in">У меня уже есть аккаунт</a></div></div></section>
 <p class="home-scope" data-i18n="home_scope">Mindora — учебный цифровой прототип для саморефлексии и информации. Это не медицинская диагностика и не замена консультации специалиста или улучшения условий труда.</p>
+<div class="sun-companion">
+  <p id="sun-message" class="sun-message" role="status"></p>
+  <button class="sun-button" id="sun-button" type="button">
+    <span class="sun-rays" aria-hidden="true">☀</span>
+    <span class="sr-only" data-i18n="sun_label">Показать тёплое напоминание</span>
+  </button>
+</div>
 {% endblock %}
