@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section-wrap member-page admin-page research-page" aria-labelledby="research-heading">
+  <div class="module-heading"><h1 id="research-heading" data-i18n="research_title">Мониторинг признаков выгорания</h1><p data-i18n="research_live_intro">Сводка сохранённых записей Mindora. Текущая неделя обновляется по мере поступления ответов.</p></div>
+  <p class="form-hint"><span data-i18n="research_generated">Отчёт обновлён</span> <time datetime="{{ generated_at|date:'c' }}">{{ generated_at|date:'d.m.Y H:i T' }}</time></p>
+  <div class="admin-stat-grid">
+    <article class="module-card"><span data-i18n="research_saved_total">Сохранено отметок медработников</span><strong>{{ saved_count }}</strong></article>
+    <article class="module-card"><span data-i18n="research_saved_participants">Медработников с сохранёнными отметками</span><strong>{{ participant_count }}</strong></article>
+    <article class="module-card"><span data-i18n="research_last_saved">Последнее сохранение</span><strong class="research-last-time">{% if last_saved %}{{ last_saved|date:'d.m.Y H:i' }}{% else %}—{% endif %}</strong></article>
+  </div>
+  <p class="admin-boundary" data-i18n="research_source">Источник — записи в базе, которую использует этот экземпляр Mindora. Число сохранённых форм включает ответы до отдельного согласия на исследование. Расчёт показателей использует только разрешённые ответы. Полностью пропущенная форма учитывается как сохранённая, но не даёт значений показателей.</p>
+  {% if not research_enabled %}<p class="admin-boundary" data-i18n="research_disabled">Сбор ответов для исследования выключен. Число сохранённых отметок отображается выше.</p>{% endif %}
+  <div class="research-section-heading"><h2 id="research-history" data-i18n="research_history">Динамика по неделям</h2></div>
+  <div class="module-card admin-table-wrap research-table-wrap" tabindex="0" role="region" aria-labelledby="research-history">
+    <table class="admin-table research-table">
+      <thead><tr><th scope="col" data-i18n="research_week">Неделя с понедельника</th><th scope="col" data-i18n="research_saved_week">Сохранено форм</th>{% for field,key,label,cutoff in indicators %}<th scope="col" data-i18n="{{ key }}">{{ label }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in rows %}<tr>
+        <th scope="row">{{ row.week|date:'d.m.Y' }}{% if row.ongoing %}<small data-i18n="research_ongoing">Текущая неделя</small>{% endif %}</th>
+        <td>{{ row.saved_total }}</td>
+        {% for cell in row.cells %}<td>
+          {% if cell.visible %}<b>{{ cell.percent }}–&lt;{{ cell.percent_end }}%</b><small><span data-i18n="research_answers">Число ответивших</span> {{ cell.total }}–{{ cell.total_end }}</small>
+          {% else %}<span data-i18n="{{ cell.reason_key }}">Недостаточно разрешённых данных</span>{% endif %}
+        </td>{% endfor %}
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% if research_enabled %}<section class="module-card research-method">
+    <h2 data-i18n="care_group_research">Темы заключений психологов</h2>
+    <p><span data-i18n="care_group_count">Участников с разрешённой темой</span> {{ conclusion_summary.approved_count }}</p>
+    <p data-i18n="care_group_method">Каждый участник представлен одной последней разрешённой темой. Психолог выбирает её на основании работы с клиентом. Текст заключения и сообщения остаются в личном пространстве. Малые группы скрываются.</p>
+    <div class="admin-stat-grid">{% for cell in conclusion_summary.cells %}<article class="module-card">
+      <h3 data-i18n="{{ cell.key }}">{{ cell.label }}</h3>
+      {% if cell.visible %}<strong>{{ cell.percent }}–&lt;{{ cell.percent_end }}%</strong>{% else %}<p data-i18n="{{ cell.reason_key }}">Недостаточно разрешённых данных</p>{% endif %}
+    </article>{% endfor %}</div>
+  </section>{% endif %}
+  <section class="module-card research-method" aria-labelledby="research-method">
+    <h2 id="research-method" data-i18n="research_method">Как читать отчёт</h2>
+    <p data-i18n="research_method_scale">Процент показывает долю разрешённых ответов с оценкой 4–5 по истощению или отстранённости либо 1–2 по ощущению эффективности. Пропущенные ответы исключаются для каждого вопроса отдельно.</p>
+    <p><span data-i18n="research_method_min">Минимальное число ответивших на вопрос</span> {{ min_answers }}. <span data-i18n="research_method_cell">Минимальное число участников по обе стороны порога</span> {{ min_cell }}.</p>
+    <p data-i18n="research_method_privacy">Показатели выводятся диапазонами. Имена и индивидуальные ответы в сводку не включаются.</p>
+    <p data-i18n="research_method_limits">Состав ответивших может меняться от недели к неделе. Добровольные самооценки не показывают распространённость выгорания среди всех медработников и не устанавливают его причины.</p>
+  </section>
+</section>
+{% endblock %}

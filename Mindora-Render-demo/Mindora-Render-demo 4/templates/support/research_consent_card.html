@@ -1,0 +1,24 @@
+{% if research_enabled or profile.research_consent_at %}
+<article class="module-card settings-card">
+  <h2 data-i18n="research_consent_title">Участие в исследовании</h2>
+  <p data-i18n="research_consent_info">Если вы согласитесь, ответы об истощении, отстранённости и ощущении эффективности смогут войти в групповой отчёт дипломного исследования Mindora. Исследователи увидят сводные показатели. Использование прежних ответов требует дополнительного разрешения ниже. Дневник, смены и переписка в расчёт не входят.</p>
+  <p data-i18n="research_consent_choice">Участие добровольное. Вы можете отозвать согласие здесь в любое время. Ваши ответы будут исключены из следующих расчётов отчёта. Все функции личного кабинета останутся доступными.</p>
+  <form method="post" action="{% url 'research_consent' %}">
+    {% csrf_token %}
+    {% if profile.research_consent_at %}
+      <p data-i18n="research_consent_active">Вы согласились участвовать.</p>
+      <button class="soft-btn" name="action" value="withdraw" type="submit" data-i18n="research_withdraw">Отозвать согласие</button>
+    {% elif research_enabled %}
+      <label class="consent-check"><input type="checkbox" name="include_history"><span data-i18n="research_history_choice">Я также разрешаю использовать мои ранее сохранённые недельные ответы.</span></label>
+      <button class="soft-btn" name="action" value="join" type="submit" data-i18n="research_join">Согласиться на участие</button>
+    {% endif %}
+  </form>
+  {% if profile.research_consent_at and not profile.research_history_consent_at and research_enabled %}
+    <form method="post" action="{% url 'research_consent' %}">
+      {% csrf_token %}
+      <label class="consent-check"><input type="checkbox" name="include_history" required><span data-i18n="research_history_choice">Я также разрешаю использовать мои ранее сохранённые недельные ответы.</span></label>
+      <button class="soft-btn" name="action" value="include_history" type="submit" data-i18n="research_history_allow">Разрешить использование прежних ответов</button>
+    </form>
+  {% endif %}
+</article>
+{% endif %}

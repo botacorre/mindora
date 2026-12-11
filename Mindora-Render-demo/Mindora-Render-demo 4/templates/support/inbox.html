@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section-wrap member-page care-page">
+  <div class="module-heading"><h1 data-i18n="care_inbox">Сообщения</h1><p data-i18n="care_inbox_intro">Личная переписка с участником принятого запроса на поддержку.</p></div>
+  <div class="care-inbox">
+    {% for item in connections %}
+      <a class="module-card care-thread-link" href="{% url 'conversation' item.id %}">
+        <strong>{% if is_member %}{{ item.psychologist.get_full_name|default:item.psychologist.username }}{% else %}{{ item.member.username }}{% endif %}</strong>
+        <span data-i18n="care_open">Открыть переписку</span>
+        {% if item.unread_count %}<span class="status-pill">{{ item.unread_count }} <span data-i18n="care_unread">непрочитанных</span></span>{% endif %}
+      </a>
+    {% empty %}
+      <article class="module-card"><p data-i18n="care_empty_connections">Переписка появится после принятия запроса психологом.</p>{% if is_member %}<a class="soft-btn" href="{% url 'psychologist_directory' %}" data-i18n="find_psychologist">Найти психолога</a>{% endif %}</article>
+    {% endfor %}
+  </div>
+  {% if is_member %}<p><a class="text-link" href="{% url 'research_reviews' %}" data-i18n="care_my_approvals">Мои разрешения для исследования</a>{% if pending_count %} <span class="status-pill">{{ pending_count }} <span data-i18n="care_pending_requests">ожидают вашего решения</span></span>{% endif %}</p>{% endif %}
+</section>
+{% endblock %}

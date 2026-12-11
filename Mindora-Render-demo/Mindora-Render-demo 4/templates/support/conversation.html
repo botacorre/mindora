@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section-wrap member-page care-page">
+  <a class="text-link" href="{% url 'inbox' %}" data-i18n="care_back">← К сообщениям</a>
+  <div class="module-heading"><h1 data-i18n="care_conversation">Личная переписка</h1><p>{{ partner.get_full_name|default:partner.username }}</p></div>
+  <p class="care-privacy" data-i18n="care_privacy">Сообщения доступны участникам этой связи через их аккаунты. Переписка сохраняется в Mindora. Технические администраторы сервера могут иметь доступ к базе. Ответ психолога может прийти позже. Для срочной помощи обратитесь в экстренную службу.</p>
+  <div class="care-chat module-card" data-care-chat data-updates-url="{% url 'conversation_updates' connection.id %}" data-last-id="{{ last_id }}">
+    {% if earlier_id %}<a class="text-link" href="?before={{ earlier_id }}" data-i18n="care_earlier">Более ранние сообщения</a>{% endif %}
+    <div class="care-messages" data-care-messages aria-label="Messages">
+      {% for item in records %}
+        <article class="care-message {% if item.mine %}care-message-mine{% endif %}" data-message-id="{{ item.id }}">
+          <p>{{ item.body }}</p><time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'d.m.Y H:i' }}</time>
+        </article>
+      {% empty %}<p data-care-empty data-i18n="care_start_message">Начните с сообщения о том, какую поддержку вы ищете.</p>{% endfor %}
+    </div>
+    <p class="care-update-status" data-care-status role="status"></p>
+    <form method="post" class="stack-form care-compose">
+      {% csrf_token %}<input type="hidden" name="action" value="message">{{ message_form.submission_id }}{{ message_form.request_version }}
+      <label for="id_body"><span data-i18n="care_message_label">Сообщение</span>{{ message_form.body }}</label>
+      {% if message_form.errors %}<p class="field-error" data-i18n="care_message_error">Введите сообщение длиной до 2000 символов. Если форма устарела, обновите страницу.</p>{% endif %}
+      <p class="form-hint" data-i18n="care_message_hint">До 2000 символов. Не указывайте данные пациентов.</p>
+      <button class="primary-btn small" type="submit" data-i18n="care_send">Отправить</button>
+    </form>
+  </div>
+  {% if is_member %}
+    <p><a class="soft-btn" href="{% url 'research_reviews' %}" data-i18n="care_my_approvals">Мои разрешения для исследования</a>{% if pending_count %} <span class="status-pill">{{ pending_count }} <span data-i18n="care_pending_requests">ожидают вашего решения</span></span>{% endif %}</p>
+  {% elif research_enabled %}
+    <details class="module-card care-research-request">
+      <summary data-i18n="care_request_title">Предложить тему заключения для исследования</summary>
+      <p data-i18n="care_request_info">Напишите заключение для клиента и выберите одну исследовательскую тему. Клиент увидит текст и самостоятельно решит, разрешать ли включение темы в групповую сводку. Исследовательская панель получит только групповые показатели.</p>
+      <form method="post" class="stack-form">
+        {% csrf_token %}<input type="hidden" name="action" value="conclusion"><input type="hidden" name="request_version" value="{{ connection.requested_at|date:'c' }}">
+        <label for="conclusion-theme"><span data-i18n="care_theme_label">Тема заключения</span>
+          <select id="conclusion-theme" name="theme" required>
+            <option value="" data-i18n="care_choose_theme">Выберите тему</option>
+            {% for value, label in conclusion_form.fields.theme.choices %}{% if value %}<option value="{{ value }}" data-i18n="care_theme_{{ value }}">{{ label }}</option>{% endif %}{% endfor %}
+          </select>
+        </label>
+        <label for="conclusion-body"><span data-i18n="care_conclusion_label">Заключение для клиента</span><textarea id="conclusion-body" name="body" rows="5" maxlength="2000" required>{{ conclusion_form.body.value|default:'' }}</textarea></label>
+        <label class="consent-check"><input type="checkbox" name="deidentified" required><span data-i18n="care_deidentified">В тексте нет имён, контактов, названий учреждений и данных пациентов.</span></label>
+        {% if conclusion_form.errors %}<p class="field-error" data-i18n="care_conclusion_error">Заполните тему, текст до 2000 символов и подтверждение конфиденциальности.</p>{% endif %}
+        <button class="soft-btn" type="submit" data-i18n="care_request_approval">Передать клиенту для решения</button>
+      </form>
+    </details>
+    <section class="care-request-history"><h2 data-i18n="care_request_history">Запросы на разрешение</h2>
+      {% for item in conclusions %}<article class="module-card"><strong data-i18n="care_theme_{{ item.theme }}">{{ item.get_theme_display }}</strong><p>{{ item.body|linebreaksbr }}</p><p data-i18n="care_status_{{ item.status }}">{{ item.get_status_display }}</p></article>
+      {% empty %}<p data-i18n="care_no_requests">Запросов пока нет.</p>{% endfor %}
+    </section>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section-wrap member-page care-page">
+  <h1 data-i18n="care_my_approvals">Мои разрешения для исследования</h1>
+  <p class="care-privacy" data-i18n="care_consent_explanation">Психолог предлагает использовать одну тему своего заключения в дипломном исследовании Mindora о признаках профессионального выгорания. Вы разрешаете только включение темы в групповую сводку. Исследовательская панель не получает ваше имя, текст заключения или переписку. Вы можете отказаться или отозвать разрешение без потери поддержки. Отзыв исключает тему из последующих расчётов. Он не удаляет ранее сделанные копии или опубликованные отчёты.</p>
+  <p><a class="text-link" href="{% url 'inbox' %}" data-i18n="care_ask_before_consent">Перед решением можно задать вопросы психологу в переписке.</a></p>
+  {% for item in conclusions %}
+    <article class="module-card care-approval">
+      <p>{{ item.connection.psychologist.get_full_name|default:item.connection.psychologist.username }} · {{ item.created_at|date:'d.m.Y' }}</p>
+      <h2 data-i18n="care_theme_{{ item.theme }}">{{ item.get_theme_display }}</h2>
+      <p class="care-conclusion-body">{{ item.body }}</p>
+      <strong data-i18n="care_status_{{ item.status }}">{{ item.get_status_display }}</strong>
+      <form method="post" action="{% url 'research_decision' item.public_id %}" class="care-decision-actions">
+        {% csrf_token %}
+        {% if item.status == 'pending' %}
+          <button class="soft-btn" type="submit" name="action" value="decline" data-i18n="care_decline_research">Отказаться</button>
+          <button class="soft-btn" type="submit" name="action" value="approve" data-i18n="care_approve_research">Разрешить использование темы</button>
+        {% elif item.status == 'approved' %}
+          <button class="soft-btn" type="submit" name="action" value="withdraw" data-i18n="care_withdraw_research">Отозвать разрешение</button>
+        {% endif %}
+      </form>
+    </article>
+  {% empty %}<p data-i18n="care_no_requests">Запросов пока нет.</p>{% endfor %}
+</section>
+{% endblock %}
