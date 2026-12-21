@@ -1,0 +1,12 @@
+<div class="garden-status">
+  <div class="garden-status-line">
+    <strong data-i18n="{{ garden.stage_key }}">{{ garden.stage_label }}</strong>
+    <span><b>{{ garden.care_count }}</b> <span data-i18n="garden_care_days">дней заботы</span></span>
+  </div>
+  {% if garden.next_goal %}
+    <progress value="{{ garden.care_count }}" max="{{ garden.next_goal }}" aria-labelledby="garden-progress-label"></progress>
+    <p id="garden-progress-label"><span data-i18n="garden_until_next">До следующего этапа осталось дней</span> {{ garden.remaining }}</p>
+  {% else %}
+    <p data-i18n="garden_in_bloom">Ваше дерево цветёт. На нём ещё могут появиться цветы.</p>
+  {% endif %}
+</div>

@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section-wrap member-page psych-page" aria-labelledby="client-title">
+  <div class="section-label"><a href="{% url 'psychologist_home' %}" data-i18n="back_psych_portal">← Кабинет психолога</a></div>
+  <div class="module-heading">
+    <h1 id="client-title" data-i18n="client_checkins">Еженедельные отметки клиента</h1>
+    <p data-i18n="client_data_scope">Показаны только недельные самоотчёты, которыми пользователь разрешил поделиться.</p>
+  </div>
+  <p class="psych-member-label"><strong>{{ connection.member.username }}</strong></p><p><a class="primary-btn small" href="{% url 'conversation' connection.id %}" data-i18n="care_open">Открыть переписку</a></p>
+  {% if latest_checkin %}
+    <div class="research-section-heading">
+      <h2 data-i18n="psych_latest_week">Последняя неделя</h2>
+      <time datetime="{{ latest_checkin.week_start|date:'Y-m-d' }}">{{ latest_checkin.week_start|date:'d.m.Y' }}</time>
+    </div>
+    <div class="admin-stat-grid research-stat-grid">
+      <article class="module-card"><h3 data-i18n="exhaustion_level">Эмоциональное истощение</h3><strong>{{ latest_checkin.exhaustion|default_if_none:'—' }}</strong></article>
+      <article class="module-card"><h3 data-i18n="detachment_level">Отстранённость от работы</h3><strong>{{ latest_checkin.detachment|default_if_none:'—' }}</strong></article>
+      <article class="module-card"><h3 data-i18n="efficacy_level">Профессиональная эффективность</h3><strong>{{ latest_checkin.efficacy|default_if_none:'—' }}</strong></article>
+    </div>
+    <div class="research-section-heading">
+      <h2 id="client-history" data-i18n="research_history">Динамика по неделям</h2>
+      <p class="form-hint" data-i18n="psych_missing">Прочерк означает, что ответ пропущен.</p>
+    </div>
+    <div class="module-card admin-table-wrap research-table-wrap" tabindex="0" role="region" aria-labelledby="client-history">
+      <table class="admin-table research-table">
+        <thead><tr>
+          <th scope="col" data-i18n="research_week">Неделя с понедельника</th>
+          <th scope="col" data-i18n="exhaustion_level">Истощение</th>
+          <th scope="col" data-i18n="detachment_level">Отстранённость</th>
+          <th scope="col" data-i18n="efficacy_level">Ощущение эффективности</th>
+          <th scope="col" data-i18n="mood">Настроение</th>
+          <th scope="col" data-i18n="stress">Стресс</th>
+        </tr></thead>
+        <tbody>{% for item in checkins %}<tr>
+          <th scope="row"><time datetime="{{ item.week_start|date:'Y-m-d' }}">{{ item.week_start|date:'d.m.Y' }}</time></th>
+          <td>{{ item.exhaustion|default_if_none:'—' }}</td>
+          <td>{{ item.detachment|default_if_none:'—' }}</td>
+          <td>{{ item.efficacy|default_if_none:'—' }}</td>
+          <td>{{ item.mood|default_if_none:'—' }}</td>
+          <td>{{ item.stress|default_if_none:'—' }}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <p class="form-hint" data-i18n="monitoring_direction_note">Числа показывают самооценку. У каждой шкалы своё направление.</p>
+  {% else %}
+    <p class="admin-boundary" data-i18n="no_shared_checkins">Пока нет еженедельных отметок.</p>
+  {% endif %}
+  
+    <section class="module-card research-method">
+      <h2 data-i18n="psych_followup">Просмотр и материалы</h2>
+      {% if review_version %}
+        <form method="post" action="{% url 'psychologist_followup' connection.id %}">
+          {% csrf_token %}
+          <input type="hidden" name="request_version" value="{{ connection.requested_at|date:'c' }}">
+          <input type="hidden" name="review_version" value="{{ review_version }}">
+          <button type="submit" class="soft-btn" name="action" value="review" data-i18n="psych_mark_reviewed">Отметить как просмотренное</button>
+        </form>
+      {% endif %}
+      <form class="stack-form psych-suggestion-form" method="post" action="{% url 'psychologist_followup' connection.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="request_version" value="{{ connection.requested_at|date:'c' }}">
+        <label for="suggested-resource" data-i18n="psych_suggest_label">Предложить материал Mindora</label>
+        <select id="suggested-resource" name="resource">
+          <option value="" data-i18n="psych_no_suggestion">Снять рекомендацию</option>
+          {% for value, resource in support_resources %}
+            <option value="{{ value }}"{% if connection.suggested_resource == value %} selected{% endif %} data-i18n="{{ resource.0 }}">{{ resource.1 }}</option>
+          {% endfor %}
+        </select>
+        <button class="primary-btn small" type="submit" name="action" value="suggest" data-i18n="psych_save_suggestion">Сохранить рекомендацию</button>
+      </form>
+    </section>
+</section>
+{% endblock %}
