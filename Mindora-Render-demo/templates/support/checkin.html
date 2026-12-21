@@ -9,4 +9,4 @@
 <button class="primary-btn" type="submit"><span data-i18n="save_week">Сохранить отметку</span> <span>↗</span></button><p class="form-hint" data-i18n="checkin_measure_note">Это созданные для самонаблюдения вопросы, а не официальный MBI или валидированный диагностический опросник.</p></form>
 <aside class="module-card checkin-guidance"><div class="feature-icon">♡</div><h2 data-i18n="free_will_title">Ваш выбор остаётся за вами</h2><p data-i18n="choice_desc">Можно пропустить любой вопрос, остановиться или вернуться позже.</p><div class="gentle-note"><b data-i18n="week_start_label">Неделя начинается:</b> {{ week_start|date:'d.m.Y' }}</div>{% if research_enabled %}
   <p><a href="{% url 'settings' %}" data-i18n="research_consent_title">Участие в исследовании</a></p>
-{% endif %}{% if checkin %}<p class="saved-note"><span data-i18n="checkin_done">Вы уже заполнили эту неделю.</span></p>{% endif %}</aside></div></section>{% endblock %}
+{% endif %}{% if checkin %}<p class="saved-note"><span data-i18n="checkin_done">Вы уже заполнили эту неделю.</span></p>{% endif %}</aside></div>{% include 'support/_personal_support.html' %}</section>{% endblock %}

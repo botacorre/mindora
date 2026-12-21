@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section-wrap member-page care-page">
+  <a class="text-link" href="{% url 'dashboard' %}" data-i18n="nav_dashboard">Обзор</a>
+  <div class="module-heading">
+    <h1 data-i18n="priority_title">Психолог приоритетной поддержки</h1>
+    <p data-i18n="priority_explain">Обращение появится в очереди психолога. Специалист отвечает, когда доступен. Если нужна срочная помощь, воспользуйтесь телефонами ниже.</p>
+  </div>
+  <article class="module-card">
+    {% if specialist %}
+      <h2>{{ specialist.user.get_full_name|default:specialist.user.username }}</h2>
+      {% if connection.priority_request and connection.status == 'pending' %}
+        <p data-i18n="priority_pending">Обращение сохранено и ожидает ответа психолога.</p>
+      {% elif connection.priority_request and connection.status == 'active' %}
+        <a class="primary-btn small" href="{% url 'conversation' connection.pk %}" data-i18n="care_open">Открыть переписку</a>
+      {% else %}
+        <form class="stack-form" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="specialist" value="{{ specialist.user_id }}">
+          <label class="consent-check"><input type="checkbox" name="approve_request" required><span data-i18n="priority_consent_request">Я хочу отправить этому психологу запрос с моим псевдонимом.</span></label>
+          {% if latest %}
+            <input type="hidden" name="checkin_version" value="{{ checkin_version }}">
+            <label class="consent-check"><input type="checkbox" name="share_latest"><span data-i18n="priority_share_latest">Также разрешаю после принятия запроса увидеть оценки из последней отметки за неделю от</span> {{ latest.week_start|date:'d.m.Y' }}.</label>
+            <p class="form-hint" data-i18n="priority_share_scope">Будет доступна только эта версия отметки. Разрешение можно снять в переписке.</p>
+          {% endif %}
+          <button class="primary-btn small" data-i18n="priority_send">Отправить обращение</button>
+        </form>
+      {% endif %}
+      {% if connection.status == 'pending' or connection.status == 'active' %}
+        <form class="inline-form" method="post" action="{% url 'revoke_connection' connection.pk %}">
+          {% csrf_token %}<button class="soft-btn" data-i18n="revoke_sharing">Отозвать запрос / согласие</button>
+        </form>
+      {% endif %}
+    {% else %}
+      <p data-i18n="priority_unavailable">Специалист приоритетной поддержки пока не назначен.</p>
+      <a class="soft-btn" href="{% url 'psychologist_directory' %}" data-i18n="find_psychologist">Найти психолога</a>
+    {% endif %}
+    {% include 'support/_urgent_help.html' %}
+  </article>
+</section>
+{% endblock %}

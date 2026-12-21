@@ -3,10 +3,10 @@
 <section class="section-wrap member-page psych-page" aria-labelledby="client-title">
   <div class="section-label"><a href="{% url 'psychologist_home' %}" data-i18n="back_psych_portal">← Кабинет психолога</a></div>
   <div class="module-heading">
-    <h1 id="client-title" data-i18n="{% if demo %}psych_demo_title{% else %}client_checkins{% endif %}">{% if demo %}Демо-карточка{% else %}Еженедельные отметки клиента{% endif %}</h1>
-    <p data-i18n="{% if demo %}research_demo_note{% else %}client_data_scope{% endif %}">{% if demo %}Все числа вымышлены.{% else %}Показаны только недельные самоотчёты, которыми пользователь разрешил поделиться.{% endif %}</p>
+    <h1 id="client-title" data-i18n="client_checkins">Еженедельные отметки клиента</h1>
+    <p data-i18n="client_data_scope">Показаны только недельные самоотчёты, которыми пользователь разрешил поделиться.</p>
   </div>
-  {% if not demo %}<p class="psych-member-label"><strong>{{ connection.member.username }}</strong></p>{% endif %}
+  <p class="psych-member-label"><strong>{{ connection.member.username }}</strong></p><p><a class="primary-btn small" href="{% url 'conversation' connection.id %}" data-i18n="care_open">Открыть переписку</a></p>
   {% if latest_checkin %}
     <div class="research-section-heading">
       <h2 data-i18n="psych_latest_week">Последняя неделя</h2>
@@ -45,7 +45,7 @@
   {% else %}
     <p class="admin-boundary" data-i18n="no_shared_checkins">Пока нет еженедельных отметок.</p>
   {% endif %}
-  {% if not demo %}
+  
     <section class="module-card research-method">
       <h2 data-i18n="psych_followup">Просмотр и материалы</h2>
       {% if review_version %}
@@ -69,6 +69,5 @@
         <button class="primary-btn small" type="submit" name="action" value="suggest" data-i18n="psych_save_suggestion">Сохранить рекомендацию</button>
       </form>
     </section>
-  {% endif %}
 </section>
 {% endblock %}

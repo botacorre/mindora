@@ -1,0 +1,9 @@
+{{ fields.non_field_errors }}
+{% for field in fields %}
+  <label for="{{ field.id_for_label }}" {% if field.field.widget.input_type == 'checkbox' %}class="consent-check"{% endif %}>
+    {% if field.field.widget.input_type == 'checkbox' %}{{ field }}{% endif %}
+    <span data-i18n="new_field_{{ field.name }}">{{ field.label }}</span>
+    {% if field.field.widget.input_type != 'checkbox' %}{{ field }}{% endif %}
+  </label>
+  {{ field.errors }}
+{% endfor %}
