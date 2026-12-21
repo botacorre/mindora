@@ -134,3 +134,15 @@ class GardenAndRecoveryTests(TestCase):
             response = self.client.get(self.recovery_url, {"practice": activity})
             self.assertContains(response, "data-practice-star aria-label=", count=3)
             self.assertRedirects(self.client.post(self.recovery_url, {"activity": activity}), self.recovery_url)
+
+    def test_workload_explanation_and_valid_shift_save(self):
+        page = self.client.get(reverse("workload"))
+        self.assertContains(page, 'data-i18n="workload_why_record"')
+        self.assertContains(page, "https://www.who.int/tools/occupational-hazards-in-health-sector/psycho-social-risks-mental-health")
+        self.assertContains(page, "https://pubmed.ncbi.nlm.nih.gov/36008065/")
+        response = self.client.post(reverse("workload"), {
+            "shift_date": self.today.isoformat(), "shift_type": "day",
+            "duration_hours": 8, "perceived_load": 4, "consecutive_shifts": 1,
+        })
+        self.assertRedirects(response, reverse("workload"))
+        self.assertEqual(self.worker.workload_entries.count(), 1)

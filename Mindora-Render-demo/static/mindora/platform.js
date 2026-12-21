@@ -3,7 +3,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   let catalog = {};
-  const catalogReady = fetch('/static/mindora/translations.json?v=care9')
+  const catalogReady = fetch('/static/mindora/translations.json?v=care10')
     .then(response => response.json())
     .catch(() => ({}));
   let language = document.documentElement.lang || localStorage.getItem('mindora-language') || 'ru';
@@ -87,21 +87,17 @@
     document.body.append(sparkle); setTimeout(() => sparkle.remove(), 850);
   }, {passive:true});
 
-  // Sparse translucent clouds glide across the full site, behind page content.
-  const cloudLayer = $('#ambient-clouds');
-  if (cloudLayer) {
-    const cloudSpecs = [
-      {top:'18%',size:68,duration:94,delay:-43},
-      {top:'53%',size:48,duration:112,delay:-76},
-      {top:'78%',size:59,duration:103,delay:-18}
-    ];
-    cloudSpecs.forEach((spec, i) => {
-      const cloud = document.createElement('span'); cloud.className = 'ambient-cloud'; cloud.textContent = '☁';
-      cloud.style.top = spec.top; cloud.style.fontSize = `${spec.size}px`; cloud.style.animationDuration = `${spec.duration}s`; cloud.style.animationDelay = `${spec.delay}s`; cloud.dataset.cloud = `${i}`;
-      cloudLayer.append(cloud);
-    });
+  // Clouds stay attached to the page heading and drift gently in place.
+  if (document.body.dataset.member === 'true') {
+    const heading = document.querySelector('.member-page .module-heading');
+    if (heading) {
+      const cloud = document.createElement('span');
+      cloud.className = 'heading-cloud';
+      cloud.textContent = '☁';
+      cloud.setAttribute('aria-hidden', 'true');
+      heading.appendChild(cloud);
+    }
   }
-
 
   function celebrate(x, y) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -115,17 +111,22 @@
       particle.animate([{transform:'translate(0,0) scale(.6)',opacity:1},{transform:'translate(' + Math.cos(angle)*110 + 'px,' + Math.sin(angle)*110 + 'px) scale(1.2)',opacity:0}], {duration:1000,easing:'ease-out'}).onfinish = () => particle.remove();
     }
   }
-  const memberPage = $('.member-page');
-  if (memberPage && document.body.dataset.member === 'true') {
-    const magic = document.createElement('button');
-    magic.type = 'button'; magic.className = 'magic-button'; magic.textContent = '✦';
-    magic.setAttribute('aria-label', 'Sparkles');
-    document.body.appendChild(magic);
-    magic.addEventListener('click', () => { const r=magic.getBoundingClientRect(); celebrate(r.left+r.width/2,r.top+r.height/2); });
-  }
   const letter = $('.support-letter');
   if (letter) letter.addEventListener('toggle', () => { if(letter.open){const r=letter.getBoundingClientRect(); celebrate(r.left+r.width/2,Math.min(r.top+80,innerHeight-30));} });
-  if (document.querySelector('.notice[data-i18n="msg_shift"]')) celebrate(innerWidth/2,innerHeight/3);
+  const workloadForm = document.querySelector('.workload-form');
+  if (workloadForm) {
+    let submitting = false;
+    workloadForm.addEventListener('submit', event => {
+      if (submitting || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      event.preventDefault();
+      submitting = true;
+      const button = workloadForm.querySelector('button[type="submit"]');
+      const rect = button.getBoundingClientRect();
+      celebrate(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      button.disabled = true;
+      setTimeout(() => workloadForm.submit(), 650);
+    });
+  }
   const notification = $('[data-notification-url]');
   if (notification) {
     let previous = null;

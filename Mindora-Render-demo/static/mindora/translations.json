@@ -1034,7 +1034,11 @@
     "practice_body_scan_step_2_body": "Отметьте ощущение в руках. Если хочется, позвольте ладоням расслабиться.",
     "practice_body_scan_step_3_title": "Заметьте плечи",
     "practice_body_scan_step_3_body": "Обратите внимание на плечи и лицо. При дискомфорте остановитесь и оглядитесь вокруг.",
-    "practice_tap_prompt": "Нажимайте на звёздочки, пока выполняете шаг. Можно пройти дальше в своём темпе."
+    "practice_tap_prompt": "Нажимайте на звёздочки, пока выполняете шаг. Можно пройти дальше в своём темпе.",
+    "workload_why_title": "Зачем записывать смены?",
+    "workload_why_record": "Записи помогают вспомнить свой рабочий ритм: сколько длились смены, сколько их было подряд и насколько тяжёлыми они ощущались. Сравните их с еженедельными отметками о настроении, стрессе и усталости. Со временем вы можете заметить, в какие периоды нагрузка и самочувствие менялись вместе, и обсудить это с психологом или другим специалистом.",
+    "workload_why_evidence": "ВОЗ относит длительные рабочие часы, сменную работу, нехватку поддержки и давление времени к факторам профессионального стресса и усталости медработников. Обзор исследований также связывает выгорание с рабочей нагрузкой, балансом работы и личной жизни и поддержкой руководства.",
+    "workload_why_limit": "Записи помогают замечать собственные изменения, но не определяют начало выгорания и не доказывают, что смена вызвала изменение самочувствия. Они могут стать основой разговора о поддержке, отдыхе и условиях работы. Заполнять их необязательно."
   },
   "en": {
     "nav_support": "Support",
@@ -2071,7 +2075,11 @@
     "practice_body_scan_step_2_body": "Notice how your hands feel. If you wish, let your hands relax.",
     "practice_body_scan_step_3_title": "Notice your shoulders",
     "practice_body_scan_step_3_body": "Notice your shoulders and face. If uncomfortable, stop and look around.",
-    "practice_tap_prompt": "Tap the stars while you complete each step. Move on at your own pace."
+    "practice_tap_prompt": "Tap the stars while you complete each step. Move on at your own pace.",
+    "workload_why_title": "Why record your shifts?",
+    "workload_why_record": "Your records help you look back at your work rhythm: how long your shifts were, how many you worked in a row, and how demanding they felt. Compare them with your weekly check-ins about mood, stress and exhaustion. Over time, you may notice periods when workload and wellbeing changed together and discuss them with a psychologist or another professional.",
+    "workload_why_evidence": "The WHO identifies long working hours, shift work, limited support and time pressure as factors in occupational stress and fatigue among healthcare workers. A systematic review also found associations between burnout and workload, work–life balance and support from leadership.",
+    "workload_why_limit": "Records can help you notice personal changes. They cannot identify when burnout begins or prove that a shift caused a change in wellbeing. They can provide a starting point for discussing support, rest and working conditions. Recording shifts is optional."
   },
   "kk": {
     "nav_support": "Қолдау",
@@ -3108,6 +3116,10 @@
     "practice_body_scan_step_2_body": "Қолдарыңыздағы сезімді байқаңыз. Қаласаңыз, алақандарыңызды босаңсытыңыз.",
     "practice_body_scan_step_3_title": "Иықтарыңызды байқаңыз",
     "practice_body_scan_step_3_body": "Иық пен бетіңізге назар аударыңыз. Жайсыз болса, тоқтап, айналаңызға қараңыз.",
-    "practice_tap_prompt": "Әр қадамды орындағанда жұлдызшаларды басыңыз. Өзіңізге ыңғайлы қарқынмен жалғастырыңыз."
+    "practice_tap_prompt": "Әр қадамды орындағанда жұлдызшаларды басыңыз. Өзіңізге ыңғайлы қарқынмен жалғастырыңыз.",
+    "workload_why_title": "Ауысымдарды не үшін жазу керек?",
+    "workload_why_record": "Жазбалар жұмыс ырғағын еске түсіруге көмектеседі: ауысым қанша уақытқа созылды, қатарынан неше ауысым болды және жүктеме қаншалықты ауыр сезілді. Оларды көңіл күй, стресс және шаршау туралы апталық белгілермен салыстырыңыз. Уақыт өте жүктеме мен көңіл күй бірге өзгерген кезеңдерді байқап, психологпен немесе басқа маманмен талқылай аласыз.",
+    "workload_why_evidence": "ДДҰ ұзақ жұмыс сағатын, ауысымдық жұмысты, қолдаудың жетіспеуін және уақыт қысымын медицина қызметкерлеріндегі кәсіби стресс пен шаршаудың факторлары деп атайды. Жүйелі шолуда да күйзеліп кету жұмыс жүктемесімен, жұмыс пен жеке өмір теңгерімімен және басшылықтың қолдауымен байланысты болды.",
+    "workload_why_limit": "Жазбалар өз жағдайыңыздағы өзгерістерді байқауға көмектеседі, бірақ кәсіби күйзелудің қашан басталғанын анықтамайды және ауысым көңіл күйдің өзгеруіне себеп болғанын дәлелдемейді. Олар қолдау, демалыс және еңбек жағдайлары туралы әңгімеге негіз бола алады. Ауысымдарды жазу ерікті."
   }
 }
