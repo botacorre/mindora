@@ -1038,7 +1038,9 @@
     "workload_why_title": "Зачем записывать смены?",
     "workload_why_record": "Записи помогают вспомнить свой рабочий ритм: сколько длились смены, сколько их было подряд и насколько тяжёлыми они ощущались. Сравните их с еженедельными отметками о настроении, стрессе и усталости. Со временем вы можете заметить, в какие периоды нагрузка и самочувствие менялись вместе, и обсудить это с психологом или другим специалистом.",
     "workload_why_evidence": "ВОЗ относит длительные рабочие часы, сменную работу, нехватку поддержки и давление времени к факторам профессионального стресса и усталости медработников. Обзор исследований также связывает выгорание с рабочей нагрузкой, балансом работы и личной жизни и поддержкой руководства.",
-    "workload_why_limit": "Записи помогают замечать собственные изменения, но не определяют начало выгорания и не доказывают, что смена вызвала изменение самочувствия. Они могут стать основой разговора о поддержке, отдыхе и условиях работы. Заполнять их необязательно."
+    "workload_why_limit": "Записи помогают замечать собственные изменения, но не определяют начало выгорания и не доказывают, что смена вызвала изменение самочувствия. Они могут стать основой разговора о поддержке, отдыхе и условиях работы. Заполнять их необязательно.",
+    "dashboard_peer_desc": "Делитесь опытом и поддерживайте коллег.",
+    "dashboard_psych_desc": "Выберите специалиста и отправьте запрос на общение."
   },
   "en": {
     "nav_support": "Support",
@@ -2079,7 +2081,9 @@
     "workload_why_title": "Why record your shifts?",
     "workload_why_record": "Your records help you look back at your work rhythm: how long your shifts were, how many you worked in a row, and how demanding they felt. Compare them with your weekly check-ins about mood, stress and exhaustion. Over time, you may notice periods when workload and wellbeing changed together and discuss them with a psychologist or another professional.",
     "workload_why_evidence": "The WHO identifies long working hours, shift work, limited support and time pressure as factors in occupational stress and fatigue among healthcare workers. A systematic review also found associations between burnout and workload, work–life balance and support from leadership.",
-    "workload_why_limit": "Records can help you notice personal changes. They cannot identify when burnout begins or prove that a shift caused a change in wellbeing. They can provide a starting point for discussing support, rest and working conditions. Recording shifts is optional."
+    "workload_why_limit": "Records can help you notice personal changes. They cannot identify when burnout begins or prove that a shift caused a change in wellbeing. They can provide a starting point for discussing support, rest and working conditions. Recording shifts is optional.",
+    "dashboard_peer_desc": "Share experiences and support fellow healthcare workers.",
+    "dashboard_psych_desc": "Choose a specialist and request a conversation."
   },
   "kk": {
     "nav_support": "Қолдау",
@@ -3120,6 +3124,8 @@
     "workload_why_title": "Ауысымдарды не үшін жазу керек?",
     "workload_why_record": "Жазбалар жұмыс ырғағын еске түсіруге көмектеседі: ауысым қанша уақытқа созылды, қатарынан неше ауысым болды және жүктеме қаншалықты ауыр сезілді. Оларды көңіл күй, стресс және шаршау туралы апталық белгілермен салыстырыңыз. Уақыт өте жүктеме мен көңіл күй бірге өзгерген кезеңдерді байқап, психологпен немесе басқа маманмен талқылай аласыз.",
     "workload_why_evidence": "ДДҰ ұзақ жұмыс сағатын, ауысымдық жұмысты, қолдаудың жетіспеуін және уақыт қысымын медицина қызметкерлеріндегі кәсіби стресс пен шаршаудың факторлары деп атайды. Жүйелі шолуда да күйзеліп кету жұмыс жүктемесімен, жұмыс пен жеке өмір теңгерімімен және басшылықтың қолдауымен байланысты болды.",
-    "workload_why_limit": "Жазбалар өз жағдайыңыздағы өзгерістерді байқауға көмектеседі, бірақ кәсіби күйзелудің қашан басталғанын анықтамайды және ауысым көңіл күйдің өзгеруіне себеп болғанын дәлелдемейді. Олар қолдау, демалыс және еңбек жағдайлары туралы әңгімеге негіз бола алады. Ауысымдарды жазу ерікті."
+    "workload_why_limit": "Жазбалар өз жағдайыңыздағы өзгерістерді байқауға көмектеседі, бірақ кәсіби күйзелудің қашан басталғанын анықтамайды және ауысым көңіл күйдің өзгеруіне себеп болғанын дәлелдемейді. Олар қолдау, демалыс және еңбек жағдайлары туралы әңгімеге негіз бола алады. Ауысымдарды жазу ерікті.",
+    "dashboard_peer_desc": "Тәжірибеңізбен бөлісіп, әріптестеріңізге қолдау көрсетіңіз.",
+    "dashboard_psych_desc": "Маманды таңдап, сөйлесуге сұрау жіберіңіз."
   }
 }

@@ -1170,3 +1170,31 @@ button:focus-visible, summary:focus-visible, a:focus-visible {
 .workload-sources a { color:var(--green); text-decoration:underline; }
 @media(max-width:760px) { .heading-cloud { right:2%; top:-22px; font-size:34px; opacity:.4; } }
 @media(prefers-reduced-motion:reduce) { .heading-cloud { animation:none; } }
+
+/* A full-width explanation follows the shift form and history. */
+.workload-section > .workload-explanation {
+  margin-top: 24px;
+  padding: clamp(24px, 3.5vw, 44px);
+  border-radius: 12px;
+  background: #eef4e9;
+}
+.workload-explanation-heading { max-width: 800px; margin-bottom: 22px; }
+.workload-section > .workload-explanation h2 {
+  margin: 0;
+  font: 600 clamp(23px, 2.1vw, 31px)/1.25 var(--display);
+  color: var(--ink);
+}
+.workload-explanation-body {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 3vw, 42px);
+}
+.workload-section > .workload-explanation .workload-explanation-body p {
+  margin: 0;
+  color: #52685b;
+  line-height: 1.75;
+}
+.workload-section > .workload-explanation .workload-sources { margin-top: 24px; }
+@media (max-width: 850px) {
+  .workload-explanation-body { grid-template-columns: 1fr; gap: 16px; }
+}
