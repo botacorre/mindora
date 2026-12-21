@@ -6,18 +6,20 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
-from django.db.models import Avg, Max, Q
+from django.db import IntegrityError, transaction
+from django.db.models import Avg, Count, Max, Prefetch, Q
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from .forms import CommunityPostForm, DeleteAccountForm, JournalEntryForm, SignInForm, SignUpForm, WeeklyCheckInForm, WorkloadEntryForm
-from .models import CareConnection, CommunityPost, CommunityReport, JournalEntry, RecoveryActivity, UserProfile, WeeklyCheckIn, WorkloadEntry
-from .research import INDICATORS, MIN_ANSWERS, MIN_CELL, aggregate_weeks
-from .psychology import SUPPORT_RESOURCES, demo_checkins
+from .models import CareConnection, CommunityPost, CommunityReport, JournalEntry, QualificationDocument, RecoveryActivity, UserProfile, WeeklyCheckIn, WorkloadEntry
+from .research import INDICATORS, MIN_ANSWERS, MIN_CELL, aggregate_weeks, conclusion_summary, member_checkins
+from .psychology import SUPPORT_RESOURCES
+from .priority import priority_request as request_priority_support, shared_checkins, support_suggestions
 from .garden import daily_steps, garden_progress
 from .practices import PRACTICES, activity_label
 
@@ -172,6 +174,7 @@ def dashboard(request):
         "week_activity_count": week_activities.count(), "total_activities": total_activities,
         "points": total_activities * RecoveryActivity.POINTS, "garden": garden_progress(request.user, today),
         "recent_shifts": recent_shifts, "chart_rows": chart_rows, "monitoring_signal": monitoring_signal_for(checkins),
+        "personal_support": support_suggestions(checkins, monday),
     })
 
 
@@ -193,7 +196,7 @@ def admin_dashboard(request):
     profiles = UserProfile.objects.all()
     return render(request, "support/admin_dashboard.html", {
         "user_count": User.objects.count(),
-        "member_count": profiles.filter(role="member").count(),
+        "member_count": profiles.filter(role="member", user__is_staff=False, user__is_superuser=False).count(),
         "psych_pending_count": profiles.filter(role="psychologist_pending").count(),
         "psych_verified_count": profiles.filter(role="psychologist", credential_verified=True).count(),
         "checkin_count": WeeklyCheckIn.objects.count(),
@@ -207,17 +210,23 @@ def admin_dashboard(request):
 def research_insights(request, *, demo=False):
     if not request.user.is_staff or not request.user.has_perm("support.view_research_insights"):
         return HttpResponseForbidden()
-    enabled = settings.RESEARCH_COLLECTION_ENABLED
-    rows = aggregate_weeks(week_monday(), demo=demo) if demo or enabled else []
-    latest = next((row for row in rows if any(cell["visible"] for cell in row["cells"])), None)
+    if demo:
+        return redirect("research_insights")
+    monday = week_monday()
+    rows = aggregate_weeks(monday)
+    records = member_checkins()
+    repeat_respondents = records.order_by().values("user_id").annotate(weeks=Count("week_start", distinct=True)).filter(weeks__gte=2).count()
+    member_activity = Q(user__profile__role="member", user__is_staff=False, user__is_superuser=False)
+    recovery_week = RecoveryActivity.objects.filter(member_activity, completed_at__date__gte=monday).count()
+    workloads_week = WorkloadEntry.objects.filter(member_activity, shift_date__range=(monday, timezone.localdate())).count()
+    last_saved = records.order_by("-updated_at").values_list("updated_at", flat=True).first()
     return render(request, "support/research_insights.html", {
-        "demo": demo,
-        "research_enabled": enabled,
-        "indicators": INDICATORS,
-        "rows": rows,
-        "latest": latest,
-        "min_answers": MIN_ANSWERS,
-        "min_cell": MIN_CELL,
+        "research_enabled": settings.RESEARCH_COLLECTION_ENABLED,
+        "indicators": INDICATORS, "rows": rows, "latest": rows[0],
+        "min_answers": MIN_ANSWERS, "min_cell": MIN_CELL,
+        "saved_count": records.count(), "participant_count": records.values("user_id").distinct().count(),
+        "repeat_respondents": repeat_respondents, "recovery_week": recovery_week, "workloads_week": workloads_week,
+        "last_saved": last_saved, "generated_at": timezone.now(), "conclusion_summary": conclusion_summary() if settings.RESEARCH_COLLECTION_ENABLED else None,
     })
 
 
@@ -230,32 +239,47 @@ def admin_users(request):
 @staff_only
 def admin_psychologists(request):
     applicants = UserProfile.objects.filter(role="psychologist_pending").select_related("user").order_by("user__date_joined")
-    return render(request, "support/admin_psychologists.html", {"applicants": applicants})
+    return render(request, "support/admin_psychologists.html", {
+        "applicants": applicants.prefetch_related(Prefetch("qualification_documents", queryset=QualificationDocument.objects.defer("contents"))),
+        "verified_specialists": UserProfile.objects.filter(role="psychologist", credential_verified=True, user__is_active=True).select_related("user"),
+    })
 
 
 @staff_only
 @require_POST
 def admin_review_psychologist(request, user_id):
-    profile = UserProfile.objects.filter(user_id=user_id, role="psychologist_pending").first()
     action = request.POST.get("action")
-    if profile and action == "verify" and profile.credential_reference.strip():
-        profile.role = "psychologist"
-        profile.credential_verified = True
-        profile.save(update_fields=["role", "credential_verified"])
-        messages.success(request, "psychologist_verified")
-    elif profile and action == "reject":
-        profile.role = "psychologist_rejected"
-        profile.credential_verified = False
-        profile.save(update_fields=["role", "credential_verified"])
-        messages.info(request, "psychologist_declined")
-    else:
-        messages.error(request, "psychologist_review_invalid")
+    try:
+        with transaction.atomic():
+            profiles = UserProfile.objects.select_for_update().filter(user_id=user_id)
+            if action in {"assign_priority", "remove_priority"}:
+                profile = profiles.filter(role="psychologist", credential_verified=True, user__is_active=True, user__is_staff=False).first()
+                if profile and (action == "remove_priority" or profile.priority_requested):
+                    if action == "assign_priority":
+                        UserProfile.objects.filter(priority_assigned=True).exclude(pk=profile.pk).update(priority_assigned=False)
+                    profile.priority_assigned = action == "assign_priority"
+                    profile.save(update_fields=["priority_assigned"])
+            elif action == "verify":
+                profile = profiles.filter(role="psychologist_pending").first()
+                if profile and (profile.credential_reference.strip() or profile.qualification_documents.exists()):
+                    profile.role = "psychologist"
+                    profile.credential_verified = True
+                    profile.save(update_fields=["role", "credential_verified"])
+                    messages.success(request, "psychologist_verified")
+                else:
+                    messages.error(request, "psychologist_review_invalid")
+            elif action == "reject" and profiles.filter(role="psychologist_pending").update(
+                role="psychologist_rejected", credential_verified=False, priority_assigned=False,
+            ):
+                messages.info(request, "psychologist_declined")
+    except IntegrityError:
+        messages.error(request, "priority_assign_retry")
     return redirect("admin_psychologists")
 
 
-def active_shared_connections(psychologist):
+def active_client_connections(psychologist):
     return CareConnection.objects.filter(
-        psychologist=psychologist, status="active", checkin_sharing_consent=True,
+        psychologist=psychologist, status="active",
         member__is_active=True, member__profile__role="member",
     )
 
@@ -264,19 +288,20 @@ def active_shared_connections(psychologist):
 @never_cache
 def psychologist_home(request):
     pending = list(CareConnection.objects.filter(
-        psychologist=request.user, status="pending", checkin_sharing_consent=True,
+        psychologist=request.user, status="pending",
         member__is_active=True, member__profile__role="member",
-    ).select_related("member"))
-    active = list(active_shared_connections(request.user).select_related("member").annotate(
-        latest_edit=Max("member__weekly_checkins__updated_at"),
-        latest_week=Max("member__weekly_checkins__week_start"),
-    ))
+    ).select_related("member").order_by("-priority_request", "-requested_at"))
+    active = list(active_client_connections(request.user).select_related("member"))
     for item in active:
+        totals = shared_checkins(item).aggregate(latest_edit=Max("updated_at"), latest_week=Max("week_start"))
+        item.latest_edit = totals["latest_edit"]
+        item.latest_week = totals["latest_week"]
         item.needs_review = bool(item.latest_edit and (
             not item.reviewed_through or item.latest_edit > item.reviewed_through
         ))
-    active.sort(key=lambda item: (not item.needs_review, item.member.username.casefold()))
+    active.sort(key=lambda item: (not item.priority_request, not item.needs_review, item.member.username.casefold()))
     return render(request, "psychologist/dashboard.html", {
+        "priority_new_count": sum(item.priority_request for item in pending),
         "pending_connections": pending,
         "active_connections": active,
         "review_count": sum(item.needs_review for item in active),
@@ -286,24 +311,29 @@ def psychologist_home(request):
 @member_only
 def psychologist_directory(request):
     if request.method == "POST":
-        psychologist_id = request.POST.get("psychologist_id")
-        profile = UserProfile.objects.filter(user_id=psychologist_id, role="psychologist", credential_verified=True).select_related("user").first()
+        psychologist_id = request.POST.get("psychologist_id", "")
+        if not psychologist_id.isascii() or not psychologist_id.isdecimal() or len(psychologist_id) > 18:
+            return redirect("psychologist_directory")
+        consent = request.POST.get("share_checkins") == "on"
+        profile = UserProfile.objects.filter(user_id=psychologist_id, role="psychologist", credential_verified=True, user__is_active=True, user__is_staff=False).select_related("user").first()
         if profile and profile.user_id != request.user.id:
             connection, created = CareConnection.objects.get_or_create(
                 member=request.user, psychologist=profile.user,
-                defaults={"status": "pending", "checkin_sharing_consent": True},
+                defaults={"status": "pending", "checkin_sharing_consent": consent},
             )
             if created or CareConnection.objects.filter(pk=connection.pk, status__in=["revoked", "declined"]).update(
-                status="pending", checkin_sharing_consent=True, requested_at=timezone.now(),
+                status="pending", checkin_sharing_consent=consent, priority_request=False, shared_at=None, shared_week_start=None, requested_at=timezone.now(),
                 updated_at=timezone.now(), reviewed_through=None, suggested_resource="",
             ):
                 messages.success(request, "psychologist_request_sent")
         return redirect("psychologist_directory")
-    psychologists = UserProfile.objects.filter(role="psychologist", credential_verified=True).select_related("user")
+    psychologists = UserProfile.objects.filter(role="psychologist", credential_verified=True, user__is_active=True, user__is_staff=False).select_related("user", "professional_photo").defer("professional_photo__jpeg").prefetch_related(
+        Prefetch("qualification_documents", queryset=QualificationDocument.objects.defer("contents")),
+    )
     existing = {c.psychologist_id: c for c in CareConnection.objects.filter(member=request.user)}
     for profile in psychologists:
         profile.connection = existing.get(profile.user_id)
-        if profile.connection and profile.connection.status == "active" and profile.connection.checkin_sharing_consent:
+        if profile.connection and profile.connection.status == "active":
             profile.suggested_resource = SUPPORT_RESOURCES.get(profile.connection.suggested_resource)
     return render(request, "support/psychologists.html", {"psychologists": psychologists})
 
@@ -314,7 +344,7 @@ def connection_action(request, connection_id):
     action = request.POST.get("action")
     if action in {"accept", "decline"}:
         if CareConnection.objects.filter(
-            pk=connection_id, psychologist=request.user, status="pending", checkin_sharing_consent=True,
+            pk=connection_id, psychologist=request.user, status="pending",
             member__is_active=True, member__profile__role="member",
         ).update(status="active" if action == "accept" else "declined", updated_at=timezone.now()):
             messages.success(request, "connection_updated")
@@ -325,10 +355,10 @@ def connection_action(request, connection_id):
 @never_cache
 @require_GET
 def psychologist_client(request, connection_id):
-    connection = active_shared_connections(request.user).filter(pk=connection_id).select_related("member").first()
+    connection = active_client_connections(request.user).filter(pk=connection_id).select_related("member").first()
     if not connection:
         return redirect("psychologist_home")
-    records = list(connection.member.weekly_checkins.order_by("-week_start")[:20])
+    records = list(shared_checkins(connection).order_by("-week_start")[:20])
     latest_edit = max((item.updated_at for item in records), default=None)
     return render(request, "psychologist/client.html", {
         "connection": connection, "checkins": records, "latest_checkin": records[0] if records else None,
@@ -343,16 +373,13 @@ def psychologist_client(request, connection_id):
 @never_cache
 @require_GET
 def psychologist_demo(request):
-    records = demo_checkins(week_monday())
-    return render(request, "psychologist/client.html", {
-        "demo": True, "checkins": records, "latest_checkin": records[0],
-    })
+    return redirect("psychologist_home")
 
 
 @psychologist_only
 @require_POST
 def psychologist_followup(request, connection_id):
-    connections = active_shared_connections(request.user).filter(pk=connection_id)
+    connections = active_client_connections(request.user).filter(pk=connection_id)
     connection = connections.first()
     if not connection:
         return redirect("psychologist_home")
@@ -371,7 +398,7 @@ def psychologist_followup(request, connection_id):
             reviewed_through = parse_datetime(request.POST.get("review_version", ""))
         except ValueError:
             reviewed_through = None
-        if reviewed_through and timezone.is_aware(reviewed_through) and connection.member.weekly_checkins.filter(
+        if reviewed_through and timezone.is_aware(reviewed_through) and shared_checkins(connection).filter(
             updated_at=reviewed_through,
         ).exists():
             if connections.filter(
@@ -391,7 +418,7 @@ def revoke_connection(request, connection_id):
     if CareConnection.objects.filter(
         pk=connection_id, member=request.user, status__in=["pending", "active"],
     ).update(
-        status="revoked", checkin_sharing_consent=False, updated_at=timezone.now(),
+        status="revoked", checkin_sharing_consent=False, shared_at=None, shared_week_start=None, updated_at=timezone.now(),
         reviewed_through=None, suggested_resource="",
     ):
         messages.success(request, "sharing_revoked")
@@ -399,6 +426,24 @@ def revoke_connection(request, connection_id):
 
 
 @member_only
+@never_cache
+@require_http_methods(["GET", "POST"])
+def priority_request(request):
+    return request_priority_support(request)
+
+
+@member_only
+@require_POST
+def stop_sharing_checkins(request, connection_id):
+    if CareConnection.objects.filter(pk=connection_id, member=request.user, status="active").update(
+        checkin_sharing_consent=False, shared_at=None, shared_week_start=None, reviewed_through=None,
+    ):
+        messages.success(request, "stop_sharing_saved")
+    return redirect("conversation", connection_id=connection_id)
+
+
+@member_only
+@never_cache
 def weekly_checkin(request):
     monday = week_monday()
     current = request.user.weekly_checkins.filter(week_start=monday).first()
@@ -415,6 +460,7 @@ def weekly_checkin(request):
         form = WeeklyCheckInForm(instance=current)
     return render(request, "support/checkin.html", {
         "form": form, "checkin": current, "week_start": monday,
+        "personal_support": support_suggestions(list(request.user.weekly_checkins.all()[:2]), monday),
         "research_enabled": settings.RESEARCH_COLLECTION_ENABLED and not request.user.is_staff,
     })
 
@@ -557,14 +603,18 @@ def update_research_consent(request):
     profile = profile_for(request.user)
     action = request.POST.get("action")
     if action == "withdraw":
-        UserProfile.objects.filter(pk=profile.pk).update(research_consent_at=None)
+        UserProfile.objects.filter(pk=profile.pk).update(research_consent_at=None, research_history_consent_at=None)
         messages.success(request, "research_withdrawn")
     elif action == "join" and settings.RESEARCH_COLLECTION_ENABLED and not request.user.is_staff:
         # An idempotent opt-in keeps the original start date on repeat submissions.
         UserProfile.objects.filter(pk=profile.pk, research_consent_at__isnull=True).update(
             research_consent_at=timezone.now(),
+            research_history_consent_at=timezone.now() if request.POST.get("include_history") == "on" else None,
         )
         messages.success(request, "research_joined")
+    elif action == "include_history" and settings.RESEARCH_COLLECTION_ENABLED and not request.user.is_staff and request.POST.get("include_history") == "on":
+        UserProfile.objects.filter(pk=profile.pk, research_consent_at__isnull=False, research_history_consent_at__isnull=True).update(research_history_consent_at=timezone.now())
+        messages.success(request, "research_history_allowed")
     return redirect("settings")
 
 
@@ -613,9 +663,14 @@ def export_data(request):
     user = request.user
     data = {
         "account": {"pseudonym": user.username, "created": user.date_joined.isoformat()},
+        "privacy_accepted_at": profile_for(user).privacy_accepted_at,
+        "privacy_version": profile_for(user).privacy_version,
         "research_consent_at": profile_for(user).research_consent_at,
+        "research_history_consent_at": profile_for(user).research_history_consent_at,
         "weekly_checkins": list(user.weekly_checkins.values("week_start", "mood", "stress", "exhaustion", "detachment", "efficacy", "created_at")),
         "recovery_activities": list(user.recovery_activities.values("activity", "minutes", "completed_at")),
+        "messages_sent": list(user.caremessage_set.values("connection_id", "body", "created_at")),
+        "research_permissions": list(user.care_connections.filter(research_conclusions__isnull=False).values("research_conclusions__public_id", "research_conclusions__body", "research_conclusions__theme", "research_conclusions__status", "research_conclusions__created_at", "research_conclusions__decided_at")),
         "workload_entries": list(user.workload_entries.values("shift_date", "shift_type", "duration_hours", "perceived_load", "consecutive_shifts")),
         "community_posts": list(user.community_posts.values("alias", "body", "status", "created_at")),
         "journal_entries": list(user.journal_entries.values("title", "body", "created_at", "updated_at")),

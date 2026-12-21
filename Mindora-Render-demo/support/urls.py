@@ -1,4 +1,8 @@
+from .messaging import inbox, conversation, conversation_updates, research_reviews, research_decision
 from django.urls import path
+from .appointments import appointments
+from .specialists import professional_profile, professional_photo, qualification_download
+from .views import priority_request, stop_sharing_checkins
 from .views import complete_garden_step, garden, psychologist_demo, psychologist_followup, research_insights, update_research_consent
 from .views import MindoraLoginView, admin_dashboard, admin_psychologists, admin_review_psychologist, admin_users, burnout_evidence, community, connection_action, dashboard, export_data, healthcare_work, home, how_it_works, journal, journal_delete, journal_edit, privacy, public_about, public_resources, psychologist_client, psychologist_directory, psychologist_home, psychologist_pending, recovery, report, report_post, resources, revoke_connection, settings_page, signout, signup, weekly_checkin, workload
 
@@ -22,6 +26,17 @@ urlpatterns = [
     path("admin-console/psychologists/<int:user_id>/review/", admin_review_psychologist, name="admin_review_psychologist"),
     path("logout/", signout, name="logout"),
     path("app/", dashboard, name="dashboard"),
+    path("app/priority-support/", priority_request, name="priority_request"),
+    path("psychologist/profile/", professional_profile, name="professional_profile"),
+    path("psychologist/photo/<int:profile_id>/", professional_photo, name="professional_photo"),
+    path("psychologist/qualification/<int:document_id>/", qualification_download, name="qualification_download"),
+    path("messages/<int:connection_id>/appointments/", appointments, name="appointments"),
+    path("messages/<int:connection_id>/stop-sharing/", stop_sharing_checkins, name="stop_sharing_checkins"),
+    path("messages/", inbox, name="inbox"),
+    path("messages/<int:connection_id>/", conversation, name="conversation"),
+    path("messages/<int:connection_id>/updates/", conversation_updates, name="conversation_updates"),
+    path("app/research-reviews/", research_reviews, name="research_reviews"),
+    path("app/research-reviews/<uuid:public_id>/decision/", research_decision, name="research_decision"),
     path("app/weekly-check-in/", weekly_checkin, name="checkin"),
     path("app/recovery/", recovery, name="recovery"),
     path("app/garden/", garden, name="garden"),

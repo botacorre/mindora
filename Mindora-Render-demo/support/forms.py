@@ -1,17 +1,25 @@
 from django import forms
+from django.db import transaction
+from django.utils import timezone
+from django.core.validators import RegexValidator
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.models import User
 from django.utils.text import slugify
+from .consent import PRIVACY_VERSION
 from .models import JournalEntry, WeeklyCheckIn, WorkloadEntry, CommunityPost, UserProfile
 
 
+phone_validator = RegexValidator(r"^\+?[0-9][0-9 ()-]{5,27}[0-9]$", "Укажите номер телефона с кодом страны.")
+
+
 class SignUpForm(UserCreationForm):
-    account_type = forms.ChoiceField(choices=[("member", "Healthcare worker"), ("psychologist", "Psychologist")])
+    account_type = forms.ChoiceField(choices=[("member", "Healthcare worker"), ("psychologist", "Psychologist"), ("priority", "Priority support psychologist")])
     username = forms.RegexField(regex=r"^[A-Za-z0-9_.-]{3,30}$", max_length=30, required=False)
-    full_name = forms.CharField(max_length=150, required=False)
-    email = forms.EmailField(required=False, max_length=254)
-    credential_reference = forms.CharField(max_length=120, required=False)
+    full_name = forms.CharField(max_length=150, required=False, widget=forms.TextInput(attrs={"autocomplete": "name"}))
+    email = forms.EmailField(required=False, max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "email"}))
+    phone = forms.CharField(max_length=30, required=False, validators=[phone_validator], widget=forms.TextInput(attrs={"type": "tel"}))
+    privacy_accepted = forms.BooleanField(error_messages={"required": "Подтвердите, что вы прочитали правила конфиденциальности."})
 
     class Meta(UserCreationForm.Meta):
         model = User
@@ -29,21 +37,22 @@ class SignUpForm(UserCreationForm):
         if account_type == "member":
             if not cleaned.get("username"):
                 self.add_error("username", "Choose a pseudonym for your account.")
-        elif account_type == "psychologist":
+        elif account_type in {"psychologist", "priority"}:
             full_name = " ".join(cleaned.get("full_name", "").split())
             if len(full_name.split()) < 2:
                 self.add_error("full_name", "Enter your full name.")
             if not cleaned.get("email"):
                 self.add_error("email", "A professional email is required for credential review.")
-            if not cleaned.get("credential_reference", "").strip():
-                self.add_error("credential_reference", "Enter a license or credential reference for administrator review.")
+            if not cleaned.get("phone"):
+                self.add_error("phone", "Укажите номер телефона.")
             cleaned["full_name"] = full_name
         return cleaned
 
+    @transaction.atomic
     def save(self, commit=True):
         user = super().save(commit=False)
         account_type = self.cleaned_data["account_type"]
-        if account_type == "psychologist":
+        if account_type in {"psychologist", "priority"}:
             full_name = self.cleaned_data["full_name"]
             parts = full_name.split()
             user.first_name = parts[0]
@@ -60,8 +69,12 @@ class SignUpForm(UserCreationForm):
         if commit:
             user.save()
             profile, _ = UserProfile.objects.get_or_create(user=user)
-            profile.role = "psychologist_pending" if account_type == "psychologist" else "member"
-            profile.credential_reference = self.cleaned_data.get("credential_reference", "").strip()
+            profile.role = "psychologist_pending" if account_type in {"psychologist", "priority"} else "member"
+            if account_type in {"psychologist", "priority"}:
+                profile.phone = self.cleaned_data["phone"]
+                profile.priority_requested = account_type == "priority"
+            profile.privacy_accepted_at = timezone.now()
+            profile.privacy_version = PRIVACY_VERSION
             profile.credential_verified = False
             profile.save()
             self.save_m2m()

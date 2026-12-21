@@ -30,7 +30,7 @@ class ResearchTests(TestCase):
         self.report = reverse("research_insights")
 
     @override_settings(RESEARCH_COLLECTION_ENABLED=False)
-    def test_demo_is_separate_and_access_is_restricted(self):
+    def test_live_report_and_legacy_demo_redirect_are_restricted(self):
         self.assertEqual(self.client.get(self.report).status_code, 302)
         self.client.force_login(self.worker)
         self.assertEqual(self.client.get(self.report).status_code, 403)
@@ -41,10 +41,12 @@ class ResearchTests(TestCase):
         self.assertEqual(self.client.get(reverse("research_demo")).status_code, 403)
         self.client.force_login(self.reader)
         self.assertContains(self.client.get(self.report), 'data-i18n="research_disabled"')
-        demo = self.client.get(reverse("research_demo"))
-        self.assertContains(demo, 'data-i18n="research_demo_note"')
-        self.assertEqual(len(demo.context["rows"]), 8)
-        self.assertIn("no-store", demo.headers["Cache-Control"])
+        self.assertRedirects(self.client.get(reverse("research_demo")), self.report)
+        report = self.client.get(self.report)
+        self.assertNotContains(report, 'data-i18n="research_demo_note"')
+        self.assertEqual(len(report.context["rows"]), 8)
+        self.assertEqual(report.context["saved_count"], 0)
+        self.assertIn("no-store", report.headers["Cache-Control"])
         self.assertEqual(WeeklyCheckIn.objects.count(), 0)
 
     @override_settings(RESEARCH_COLLECTION_ENABLED=True)
@@ -62,21 +64,21 @@ class ResearchTests(TestCase):
         WeeklyCheckIn.objects.create(user=self.worker, week_start=self.previous_week, exhaustion=5)
         self.client.force_login(self.reader)
         response = self.client.get(self.report)
-        exhaustion, detachment, efficacy = response.context["rows"][0]["cells"]
+        exhaustion, detachment, efficacy = response.context["rows"][1]["cells"]
         self.assertEqual((exhaustion["percent"], exhaustion["percent_end"]), (50, 60))
         self.assertEqual((exhaustion["total"], exhaustion["total_end"]), (10, 19))
         self.assertFalse(detachment["visible"])
         self.assertFalse(efficacy["visible"])
-        self.assertEqual(response.context["rows"][0]["week"], self.previous_week)
+        self.assertEqual(response.context["rows"][1]["week"], self.previous_week)
         self.assertNotContains(response, "volunteer-")
         participant = User.objects.get(username="volunteer-0")
         browser = Client()
         browser.force_login(participant)
         browser.post(reverse("research_consent"), {"action": "withdraw"})
-        self.assertIsNone(self.client.get(self.report).context["latest"])
+        self.assertFalse(any(cell["visible"] for row in self.client.get(self.report).context["rows"] for cell in row["cells"]))
         self.assertTrue(participant.weekly_checkins.exists())
         browser.post(reverse("research_consent"), {"action": "join"})
-        self.assertIsNone(self.client.get(self.report).context["latest"])
+        self.assertFalse(any(cell["visible"] for row in self.client.get(self.report).context["rows"] for cell in row["cells"]))
 
 
 class PsychologistWorkspaceTests(TestCase):
@@ -128,7 +130,7 @@ class PsychologistWorkspaceTests(TestCase):
 
     def test_demo_and_another_specialist(self):
         self.accept()
-        self.assertContains(self.client.get(reverse("psychologist_demo")), "research_demo_note")
+        self.assertRedirects(self.client.get(reverse("psychologist_demo")), self.dashboard)
         self.client.force_login(specialist("other-psychologist"))
         self.assertRedirects(self.client.get(self.client_url), self.dashboard)
         self.assertRedirects(self.client.post(self.followup, {"action": "suggest", "resource": "recovery"}), self.dashboard)
