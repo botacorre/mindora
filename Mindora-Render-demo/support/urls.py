@@ -1,4 +1,4 @@
-from .messaging import inbox, conversation, conversation_updates, research_reviews, research_decision
+from .messaging import psychologist_notifications, inbox, conversation, conversation_updates, research_reviews, research_decision
 from django.urls import path
 from .appointments import appointments
 from .specialists import professional_photo, professional_preview, professional_profile, qualification_download
@@ -34,6 +34,7 @@ urlpatterns = [
     path("messages/<int:connection_id>/appointments/", appointments, name="appointments"),
     path("messages/<int:connection_id>/stop-sharing/", stop_sharing_checkins, name="stop_sharing_checkins"),
     path("messages/", inbox, name="inbox"),
+    path("psychologist/notifications/", psychologist_notifications, name="psychologist_notifications"),
     path("messages/<int:connection_id>/", conversation, name="conversation"),
     path("messages/<int:connection_id>/updates/", conversation_updates, name="conversation_updates"),
     path("app/research-reviews/", research_reviews, name="research_reviews"),

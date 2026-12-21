@@ -19,6 +19,7 @@ class SignUpForm(UserCreationForm):
     full_name = forms.CharField(max_length=150, required=False, widget=forms.TextInput(attrs={"autocomplete": "name"}))
     email = forms.EmailField(required=False, max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "email"}))
     phone = forms.CharField(max_length=30, required=False, validators=[phone_validator], widget=forms.TextInput(attrs={"type": "tel"}))
+    research_opt_in = forms.BooleanField(required=False)
     privacy_accepted = forms.BooleanField(error_messages={"required": "Подтвердите, что вы прочитали правила конфиденциальности."})
 
     class Meta(UserCreationForm.Meta):
@@ -73,6 +74,10 @@ class SignUpForm(UserCreationForm):
             if account_type in {"psychologist", "priority"}:
                 profile.phone = self.cleaned_data["phone"]
                 profile.priority_requested = account_type == "priority"
+            if account_type == "member" and self.cleaned_data.get("research_opt_in"):
+                from django.conf import settings
+                if settings.RESEARCH_COLLECTION_ENABLED:
+                    profile.research_consent_at = timezone.now()
             profile.privacy_accepted_at = timezone.now()
             profile.privacy_version = PRIVACY_VERSION
             profile.credential_verified = False

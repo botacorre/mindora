@@ -27,6 +27,16 @@
         <div class="practice-visual" aria-hidden="true">
           <div class="practice-orbit"><span data-practice-symbol>{{ practice.icon }}</span></div>
         </div>
+        {% if selected != 'breathing' %}
+          <div class="practice-interaction" data-practice-interaction hidden>
+            <p data-i18n="practice_tap_prompt">Нажимайте на звёздочки, пока выполняете шаг. Можно пройти дальше в своём темпе.</p>
+            <div class="practice-stars" aria-label="Practice interaction">
+              <button type="button" data-practice-star aria-label="1">✦</button>
+              <button type="button" data-practice-star aria-label="2">✦</button>
+              <button type="button" data-practice-star aria-label="3">✦</button>
+            </div>
+          </div>
+        {% endif %}
         {% if selected == 'breathing' %}
           <div class="practice-clock" data-practice-clock hidden>
             <p data-practice-phase role="status"></p>
@@ -63,11 +73,10 @@
           </form>
           <button type="button" class="text-link" data-practice-restart data-i18n="practice_restart" hidden>Начать заново</button>
         </div>
-        {% if selected == 'reflection' %}
-          <a class="text-link practice-journal" href="{% url 'journal' %}" data-i18n="practice_open_journal">Открыть личный дневник ↗</a>
-        {% endif %}
+
       </article>
     </div>
+    <p class="form-hint"><a href="https://www.who.int/publications/i/item/9789240003927/" target="_blank" rel="noopener">WHO · Doing What Matters in Times of Stress</a> · <a href="https://www.nhsinform.scot/healthy-living/mental-wellbeing/breathing-and-relaxation-exercises/progressive-muscle-relaxation" target="_blank" rel="noopener">NHS inform · Progressive muscle relaxation</a></p>
     <div class="history-strip">
       <h2 data-i18n="activity_history">Недавние практики</h2>
       {% if logs %}

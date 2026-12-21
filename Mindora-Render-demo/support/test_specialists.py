@@ -102,7 +102,7 @@ class SpecialistFlowTests(TestCase):
         WeeklyCheckIn.objects.create(user=self.member, week_start=week_monday()-timedelta(days=7), stress=4)
         dashboard = self.worker_browser.get(reverse("dashboard"))
         self.assertContains(dashboard, "support_letter_title")
-        self.assertContains(dashboard, "?practice=grounding")
+        self.assertContains(dashboard, "?practice=senses")
         self.assertFalse(CareConnection.objects.exists())
         priority = reverse("priority_request")
         fields = {"specialist": self.psychologist.pk, "share_latest": "on", "checkin_version": latest.updated_at.isoformat()}

@@ -96,7 +96,7 @@ class GardenAndRecoveryTests(TestCase):
             self.assertTrue(self.worker.recovery_activities.filter(activity=key, minutes=practice["minutes"]).exists())
         self.assertContains(self.client.get(self.recovery_url, {"practice": "unknown"}), 'data-practice="breathing"')
         self.client.post(self.recovery_url, {"activity": "garden_water"})
-        self.assertEqual(self.worker.recovery_activities.count(), 4)
+        self.assertEqual(self.worker.recovery_activities.count(), len(PRACTICES))
         self.assertEqual(garden_progress(self.worker, self.today)["care_count"], 1)
 
     def test_new_interface_has_copy_in_every_language(self):
@@ -109,3 +109,28 @@ class GardenAndRecoveryTests(TestCase):
             for language in ("ru", "en", "kk"):
                 for key in keys:
                     self.assertTrue(catalog[language][key])
+
+    def test_privacy_policy_and_settings_share_all_sections(self):
+        policy = self.client.get(reverse("privacy")).content.decode()
+        settings_page = self.client.get(reverse("settings")).content.decode()
+        for key in (
+            "privacy_accounts_body", "privacy_records_body", "privacy_journal_body",
+            "privacy_control_body", "psych_sharing_privacy_body", "privacy_community_body",
+            "research_privacy_summary", "care_privacy", "care_consent_explanation",
+            "privacy_priority_body", "privacy_professional_body", "privacy_signup_body",
+            "privacy_local_limit", "not_diagnostic",
+        ):
+            self.assertIn('data-i18n="' + key + '"', policy)
+            self.assertIn('data-i18n="' + key + '"', settings_page)
+
+    def test_new_interactive_practices_and_previous_links(self):
+        for previous, current in {
+            "grounding": "senses", "reflection": "kindness", "transition": "body_scan",
+        }.items():
+            response = self.client.get(self.recovery_url, {"practice": previous})
+            self.assertContains(response, 'data-practice="' + current + '"')
+            self.assertContains(response, "data-practice-star aria-label=", count=3)
+        for activity in ("senses", "kindness", "body_scan", "muscle_relaxation"):
+            response = self.client.get(self.recovery_url, {"practice": activity})
+            self.assertContains(response, "data-practice-star aria-label=", count=3)
+            self.assertRedirects(self.client.post(self.recovery_url, {"activity": activity}), self.recovery_url)

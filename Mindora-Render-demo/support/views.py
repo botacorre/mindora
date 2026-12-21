@@ -18,7 +18,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from .forms import CommunityPostForm, DeleteAccountForm, JournalEntryForm, SignInForm, SignUpForm, WeeklyCheckInForm, WorkloadEntryForm
-from .models import CareConnection, CommunityPost, CommunityReport, JournalEntry, RecoveryActivity, UserProfile, WeeklyCheckIn, WorkloadEntry
+from .models import CareConnection, CommunityPost, CommunityReport, JournalEntry, RecoveryActivity, ResearchConclusion, UserProfile, WeeklyCheckIn, WorkloadEntry
 from .research import INDICATORS, MIN_ANSWERS, MIN_CELL, aggregate_weeks, conclusion_summary, member_checkins
 from .psychology import SUPPORT_RESOURCES
 from .priority import priority_request as request_priority_support, shared_checkins, support_suggestions
@@ -128,7 +128,7 @@ def signup(request):
         login(request, user)
         messages.success(request, "msg_signup")
         return redirect("psychologist_pending" if profile_for(user).role == "psychologist_pending" else "dashboard")
-    return render(request, "registration/signup.html", {"form": form})
+    return render(request, "registration/signup.html", {"form": form, "research_enabled": settings.RESEARCH_COLLECTION_ENABLED})
 
 
 class MindoraLoginView(LoginView):
@@ -505,6 +505,7 @@ def recovery(request):
             messages.success(request, "msg_activity")
         return redirect("recovery")
     selected = request.GET.get("practice", "breathing")
+    selected = {"grounding": "senses", "reflection": "kindness", "transition": "body_scan"}.get(selected, selected)
     if selected not in PRACTICES:
         selected = "breathing"
     logs = [(activity_label(item.activity), item.completed_at) for item in request.user.recovery_activities.all()[:8]]
@@ -624,6 +625,7 @@ def settings_page(request):
     return render(request, "support/settings.html", {
         "delete_form": delete_form, "profile": profile_for(request.user),
         "research_enabled": settings.RESEARCH_COLLECTION_ENABLED and not request.user.is_staff,
+        "conclusions": ResearchConclusion.objects.filter(connection__member=request.user).select_related("connection__psychologist")[:100],
     })
 
 

@@ -3,7 +3,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   let catalog = {};
-  const catalogReady = fetch('/static/mindora/translations.json?v=care7')
+  const catalogReady = fetch('/static/mindora/translations.json?v=care9')
     .then(response => response.json())
     .catch(() => ({}));
   let language = document.documentElement.lang || localStorage.getItem('mindora-language') || 'ru';
@@ -100,6 +100,56 @@
       cloud.style.top = spec.top; cloud.style.fontSize = `${spec.size}px`; cloud.style.animationDuration = `${spec.duration}s`; cloud.style.animationDelay = `${spec.delay}s`; cloud.dataset.cloud = `${i}`;
       cloudLayer.append(cloud);
     });
+  }
+
+
+  function celebrate(x, y) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const colors = ['#ddbc64', '#b7d6ac', '#e8b9c8', '#c7b7e5'];
+    for (let i = 0; i < 22; i++) {
+      const particle = document.createElement('span');
+      particle.textContent = ['✦', '♥', '✧'][i % 3];
+      particle.style.cssText = 'position:fixed;z-index:200;pointer-events:none;font-size:18px;left:' + x + 'px;top:' + y + 'px;color:' + colors[i % colors.length];
+      document.body.appendChild(particle);
+      const angle = Math.PI * 2 * i / 22;
+      particle.animate([{transform:'translate(0,0) scale(.6)',opacity:1},{transform:'translate(' + Math.cos(angle)*110 + 'px,' + Math.sin(angle)*110 + 'px) scale(1.2)',opacity:0}], {duration:1000,easing:'ease-out'}).onfinish = () => particle.remove();
+    }
+  }
+  const memberPage = $('.member-page');
+  if (memberPage && document.body.dataset.member === 'true') {
+    const magic = document.createElement('button');
+    magic.type = 'button'; magic.className = 'magic-button'; magic.textContent = '✦';
+    magic.setAttribute('aria-label', 'Sparkles');
+    document.body.appendChild(magic);
+    magic.addEventListener('click', () => { const r=magic.getBoundingClientRect(); celebrate(r.left+r.width/2,r.top+r.height/2); });
+  }
+  const letter = $('.support-letter');
+  if (letter) letter.addEventListener('toggle', () => { if(letter.open){const r=letter.getBoundingClientRect(); celebrate(r.left+r.width/2,Math.min(r.top+80,innerHeight-30));} });
+  if (document.querySelector('.notice[data-i18n="msg_shift"]')) celebrate(innerWidth/2,innerHeight/3);
+  const notification = $('[data-notification-url]');
+  if (notification) {
+    let previous = null;
+    async function refreshNotifications() {
+      try {
+        const response = await fetch(notification.dataset.notificationUrl, {credentials:'same-origin',cache:'no-store'});
+        if (!response.ok) return;
+        const data = await response.json();
+        $('[data-unread-count]',notification).textContent = data.unread;
+        $('[data-pending-count]',notification).textContent = data.pending;
+        const total = data.unread + data.pending;
+        $('[data-notification-total]',notification).textContent = total ? '(' + total + ')' : '';
+        if (previous !== null && total > previous) {
+          celebrate(innerWidth - 120, 90);
+          const toast = document.createElement('div'); toast.className = 'notification-toast';
+          toast.textContent = catalog[language]?.notification_new || 'Новое уведомление ✦';
+          toast.setAttribute('role','status'); document.body.append(toast); setTimeout(() => toast.remove(), 7000);
+        }
+        previous = total;
+      } catch (_) {}
+    }
+    refreshNotifications();
+    const notificationsTimer = setInterval(refreshNotifications, 15000);
+    window.addEventListener('pagehide', () => clearInterval(notificationsTimer), {once:true});
   }
 
   // The member companion gives optional, non-clinical support. Answers stay in this page only.
@@ -225,12 +275,24 @@
     const restart = get('restart');
     const symbol = get('symbol');
     const initialSymbol = symbol.textContent;
+    const interaction = get('interaction');
+    const stars = $$('[data-practice-star]', player);
+    stars.forEach(star => star.addEventListener('click', () => {
+      star.classList.toggle('is-lit');
+      star.setAttribute('aria-pressed', String(star.classList.contains('is-lit')));
+      if (star.classList.contains('is-lit')) {
+        const rect = star.getBoundingClientRect();
+        celebrate(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      }
+    }));
     let index = 0;
     let interval = null;
 
     function showStep(stepIndex) {
       index = stepIndex;
       const step = steps[index];
+      if (interaction) interaction.hidden = false;
+      stars.forEach(star => { star.classList.remove('is-lit'); star.setAttribute('aria-pressed', 'false'); });
       steps.forEach((item, itemIndex) => { item.hidden = itemIndex !== index; });
       get('number').textContent = index + 1;
       symbol.textContent = step.dataset.icon;
@@ -251,6 +313,7 @@
     function reset() {
       stopTimer();
       player.dataset.state = 'ready';
+      if (interaction) interaction.hidden = true;
       delete player.dataset.step;
       start.hidden = false;
       position.hidden = true;
@@ -265,6 +328,7 @@
     function complete() {
       stopTimer();
       player.dataset.state = 'done';
+      if (interaction) interaction.hidden = true;
       controls.hidden = true;
       position.hidden = true;
       if (breathing) steps.forEach((step, i) => { step.hidden = i !== steps.length - 1; });

@@ -179,8 +179,25 @@ def research_decision(request, public_id):
         elif action == "withdraw" and item.status == "approved":
             item.status = "withdrawn"
         else:
-            return redirect("research_reviews")
+            return redirect("settings")
         item.decided_at = timezone.now()
         item.save(update_fields=["status", "decided_at"])
     messages.success(request, "care_consent_saved")
-    return redirect("research_reviews")
+    return redirect("settings")
+
+
+@login_required
+@never_cache
+@require_GET
+def psychologist_notifications(request):
+    if request.user.is_staff or request.user.profile.role != "psychologist" or not request.user.profile.credential_verified:
+        raise Http404
+    connections = allowed_connections(request.user).filter(psychologist=request.user).annotate(
+        unread_count=Count("messages", filter=Q(messages__id__gt=F("psychologist_read_message_id")) & ~Q(messages__sender=request.user), distinct=True),
+    )
+    unread = sum(item.unread_count for item in connections)
+    pending = CareConnection.objects.filter(
+        psychologist=request.user, status="pending", member__is_active=True,
+        member__profile__role="member",
+    ).count()
+    return JsonResponse({"unread": unread, "pending": pending})
