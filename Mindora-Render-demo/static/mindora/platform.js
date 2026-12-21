@@ -3,7 +3,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   let catalog = {};
-  const catalogReady = fetch('/static/mindora/translations.json?v=mobile4')
+  const catalogReady = fetch('/static/mindora/translations.json?v=care6')
     .then(response => response.json())
     .catch(() => ({}));
   let language = document.documentElement.lang || localStorage.getItem('mindora-language') || 'ru';
@@ -68,7 +68,7 @@
   const psychologistFields = $('#psychologist-fields');
   function syncSignupFields() {
     if (!accountType) return;
-    const isPsychologist = accountType.value === 'psychologist';
+    const isPsychologist = ['psychologist', 'priority'].includes(accountType.value);
     if (workerFields) workerFields.hidden = isPsychologist;
     if (psychologistFields) psychologistFields.hidden = !isPsychologist;
   }
@@ -389,4 +389,59 @@
     el.addEventListener('click', event => { if (event.detail === 0) popOrnament(el); else if (Date.now() > suppressClickUntil) popOrnament(el); });
   });
 
+})();
+
+(() => {
+  'use strict';
+  const chat = document.querySelector('[data-care-chat]');
+  if (!chat) return;
+  const timeline = chat.querySelector('[data-care-messages]');
+  const status = chat.querySelector('[data-care-status]');
+  let lastId = Number(chat.dataset.lastId);
+  let loading = false;
+  async function updateMessages() {
+    if (document.hidden || loading) return;
+    loading = true;
+    try {
+      const url = new URL(chat.dataset.updatesUrl, location.origin);
+      url.searchParams.set('after', String(lastId));
+      const response = await fetch(url, {credentials: 'same-origin', cache: 'no-store'});
+      if (!response.ok || response.redirected) throw new Error('unavailable');
+      const data = await response.json();
+      const atBottom = timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight < 100;
+      for (const message of data.messages) {
+        if (message.id <= lastId) continue;
+        timeline.querySelector('[data-care-empty]')?.remove();
+        const article = document.createElement('article');
+        article.className = 'care-message' + (message.mine ? ' care-message-mine' : '');
+        article.dataset.messageId = String(message.id);
+        const body = document.createElement('p');
+        body.textContent = message.body;
+        const time = document.createElement('time');
+        time.dateTime = message.created_at;
+        time.textContent = new Date(message.created_at).toLocaleString(document.documentElement.lang);
+        article.append(body, time);
+        timeline.append(article);
+        lastId = message.id;
+      }
+      if (atBottom) timeline.scrollTop = timeline.scrollHeight;
+      status.hidden = true;
+    } catch {
+      status.hidden = false;
+      // This text is translated with the rest of the page.
+      status.dataset.i18n = 'care_refresh';
+      const copies = {
+        ru: 'Не удалось обновить переписку. Обновите страницу, чтобы проверить новые сообщения.',
+        en: 'Messages could not refresh. Reload the page to check for replies.',
+        kk: 'Хабарламалар жаңартылмады. Жаңа жауаптарды көру үшін бетті жаңартыңыз.',
+      };
+      status.textContent = copies[document.documentElement.lang] || copies.en;
+    } finally {
+      loading = false;
+    }
+  }
+  timeline.scrollTop = timeline.scrollHeight;
+  const timer = setInterval(updateMessages, 8000);
+  document.addEventListener('visibilitychange', updateMessages);
+  window.addEventListener('pagehide', () => clearInterval(timer), {once: true});
 })();
