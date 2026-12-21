@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section-wrap member-page psych-page">
+  <div class="module-heading">
+    <h1 data-i18n="professional_my_profile">Мой профиль</h1>
+    <p data-i18n="professional_preview_intro">Так выглядит ваша карточка для медработников.</p>
+  </div>
+  <div class="specialist-preview">
+    <div class="specialist-preview-toolbar">
+      {% include 'support/_psychologist_review_status.html' %}
+      <a class="primary-btn small" href="{% url 'professional_profile' %}" data-i18n="professional_edit_profile">Редактировать профиль</a>
+    </div>
+    {% if profile.role == 'psychologist_pending' %}
+      <p class="form-hint" data-i18n="professional_pending">Заполните профиль и приложите документы. Карточка появится в каталоге после проверки.</p>
+    {% elif profile.role == 'psychologist_rejected' or not profile.credential_verified %}
+      <p class="form-hint" data-i18n="professional_preview_hidden">Сейчас карточка скрыта из каталога.</p>
+    {% endif %}
+    {% include 'support/_psychologist_card.html' %}
+  </div>
+</section>
+{% endblock %}

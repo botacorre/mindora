@@ -6,22 +6,25 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
+from django.core.signing import Signer
 from django.db import IntegrityError, transaction
-from django.db.models import Avg, Count, Max, Prefetch, Q
+from django.db.models import Avg, Count, Max, Q
 from django.http import HttpResponse, HttpResponseForbidden
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from .forms import CommunityPostForm, DeleteAccountForm, JournalEntryForm, SignInForm, SignUpForm, WeeklyCheckInForm, WorkloadEntryForm
-from .models import CareConnection, CommunityPost, CommunityReport, JournalEntry, QualificationDocument, RecoveryActivity, UserProfile, WeeklyCheckIn, WorkloadEntry
+from .models import CareConnection, CommunityPost, CommunityReport, JournalEntry, RecoveryActivity, UserProfile, WeeklyCheckIn, WorkloadEntry
 from .research import INDICATORS, MIN_ANSWERS, MIN_CELL, aggregate_weeks, conclusion_summary, member_checkins
 from .psychology import SUPPORT_RESOURCES
 from .priority import priority_request as request_priority_support, shared_checkins, support_suggestions
 from .garden import daily_steps, garden_progress
 from .practices import PRACTICES, activity_label
+from .specialists import SPECIALIST_ROLES, profiles_with_public_details
 
 
 def week_monday(day=None):
@@ -237,21 +240,41 @@ def admin_users(request):
 
 
 @staff_only
+@never_cache
 def admin_psychologists(request):
-    applicants = UserProfile.objects.filter(role="psychologist_pending").select_related("user").order_by("user__date_joined")
+    specialists = UserProfile.objects.filter(role__in=SPECIALIST_ROLES).select_related("user").order_by("user__date_joined")
     return render(request, "support/admin_psychologists.html", {
-        "applicants": applicants.prefetch_related(Prefetch("qualification_documents", queryset=QualificationDocument.objects.defer("contents"))),
-        "verified_specialists": UserProfile.objects.filter(role="psychologist", credential_verified=True, user__is_active=True).select_related("user"),
+        "applicants": specialists.filter(role="psychologist_pending"),
+        "reviewed": specialists.exclude(role="psychologist_pending"),
     })
 
 
+def qualification_review_signature(profile, documents):
+    qualifications = [
+        profile.pk, profile.user.get_full_name(), profile.credential_reference,
+        profile.qualification_summary, [(item.pk, item.title) for item in documents],
+    ]
+    return Signer(salt="mindora.qualification-review").signature(json.dumps(qualifications))
+
+
 @staff_only
-@require_POST
+@never_cache
+@require_http_methods(["GET", "POST"])
 def admin_review_psychologist(request, user_id):
+    if request.method == "GET":
+        profile = get_object_or_404(profiles_with_public_details(), user_id=user_id, role__in=SPECIALIST_ROLES)
+        documents = list(profile.qualification_documents.all())
+        return render(request, "support/admin_psychologist_review.html", {
+            "profile": profile,
+            "documents": documents,
+            "can_verify": bool(profile.credential_reference.strip() or documents),
+            "review_signature": qualification_review_signature(profile, documents),
+        })
+
     action = request.POST.get("action")
     try:
         with transaction.atomic():
-            profiles = UserProfile.objects.select_for_update().filter(user_id=user_id)
+            profiles = UserProfile.objects.select_for_update().filter(user_id=user_id, role__in=SPECIALIST_ROLES)
             if action in {"assign_priority", "remove_priority"}:
                 profile = profiles.filter(role="psychologist", credential_verified=True, user__is_active=True, user__is_staff=False).first()
                 if profile and (action == "remove_priority" or profile.priority_requested):
@@ -259,19 +282,26 @@ def admin_review_psychologist(request, user_id):
                         UserProfile.objects.filter(priority_assigned=True).exclude(pk=profile.pk).update(priority_assigned=False)
                     profile.priority_assigned = action == "assign_priority"
                     profile.save(update_fields=["priority_assigned"])
-            elif action == "verify":
-                profile = profiles.filter(role="psychologist_pending").first()
-                if profile and (profile.credential_reference.strip() or profile.qualification_documents.exists()):
-                    profile.role = "psychologist"
-                    profile.credential_verified = True
-                    profile.save(update_fields=["role", "credential_verified"])
-                    messages.success(request, "psychologist_verified")
-                else:
+            elif action in {"verify", "reject"}:
+                profile = get_object_or_404(profiles)
+                documents = list(profile.qualification_documents.defer("contents").order_by("created_at", "pk"))
+                if profile.role != "psychologist_pending":
                     messages.error(request, "psychologist_review_invalid")
-            elif action == "reject" and profiles.filter(role="psychologist_pending").update(
-                role="psychologist_rejected", credential_verified=False, priority_assigned=False,
-            ):
-                messages.info(request, "psychologist_declined")
+                elif not constant_time_compare(request.POST.get("review_signature", ""), qualification_review_signature(profile, documents)):
+                    messages.warning(request, "admin_review_refresh")
+                elif action == "verify" and not (profile.credential_reference.strip() or documents):
+                    messages.error(request, "psychologist_review_invalid")
+                else:
+                    approved = action == "verify"
+                    profile.role = "psychologist" if approved else "psychologist_rejected"
+                    profile.credential_verified = approved
+                    profile.priority_assigned = False
+                    profile.save(update_fields=["role", "credential_verified", "priority_assigned"])
+                    if approved:
+                        messages.success(request, "psychologist_verified")
+                    else:
+                        messages.info(request, "psychologist_declined")
+                return redirect("admin_review_psychologist", user_id=user_id)
     except IntegrityError:
         messages.error(request, "priority_assign_retry")
     return redirect("admin_psychologists")
@@ -327,8 +357,8 @@ def psychologist_directory(request):
             ):
                 messages.success(request, "psychologist_request_sent")
         return redirect("psychologist_directory")
-    psychologists = UserProfile.objects.filter(role="psychologist", credential_verified=True, user__is_active=True, user__is_staff=False).select_related("user", "professional_photo").defer("professional_photo__jpeg").prefetch_related(
-        Prefetch("qualification_documents", queryset=QualificationDocument.objects.defer("contents")),
+    psychologists = profiles_with_public_details().filter(
+        role="psychologist", credential_verified=True, user__is_active=True, user__is_staff=False,
     )
     existing = {c.psychologist_id: c for c in CareConnection.objects.filter(member=request.user)}
     for profile in psychologists:

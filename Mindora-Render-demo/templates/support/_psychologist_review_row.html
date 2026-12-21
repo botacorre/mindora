@@ -1,0 +1,13 @@
+<article class="module-card admin-applicant">
+  <div class="admin-applicant-info">
+    {% include 'support/_psychologist_review_status.html' %}
+    <h2>{{ profile.user.get_full_name|default:profile.user.username }}</h2>
+    <small><span data-i18n="admin_joined">Дата регистрации</span> {{ profile.user.date_joined|date:'d.m.Y' }}</small>
+    {% if profile.priority_assigned %}
+      <p data-i18n="priority_title">Психолог приоритетной поддержки</p>
+    {% elif profile.priority_requested %}
+      <p data-i18n="priority_applied">Заявка на приоритетную поддержку</p>
+    {% endif %}
+  </div>
+  <a class="primary-btn small" href="{% url 'admin_review_psychologist' profile.user_id %}" data-i18n="admin_open_specialist">Открыть профиль</a>
+</article>

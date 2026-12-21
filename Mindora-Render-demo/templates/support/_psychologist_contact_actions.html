@@ -1,0 +1,8 @@
+{% if profile.connection.status == 'active' %}<p><a class="primary-btn small" href="{% url 'conversation' profile.connection.id %}" data-i18n="care_open">Открыть переписку</a></p>{% endif %}
+{% if profile.suggested_resource %}
+  <div class="gentle-note">
+    <strong data-i18n="psych_received_suggestion">Рекомендация психолога</strong>
+    <p><a class="soft-btn" href="{% url profile.suggested_resource.2 %}" data-i18n="{{ profile.suggested_resource.0 }}">{{ profile.suggested_resource.1 }}</a></p>
+  </div>
+{% endif %}
+{% if profile.connection and profile.connection.status == 'pending' or profile.connection and profile.connection.status == 'active' %}<p class="form-hint">{{ profile.connection.get_status_display }}</p><form method="post" action="{% url 'revoke_connection' profile.connection.id %}">{% csrf_token %}<button class="soft-btn" data-i18n="revoke_sharing">Отозвать запрос / согласие</button></form>{% else %}<form method="post">{% csrf_token %}<input type="hidden" name="psychologist_id" value="{{ profile.user_id }}"><label class="consent-check"><input type="checkbox" name="share_checkins"><span data-i18n="regular_share_choice">Разрешить этому психологу видеть мои недельные отметки после принятия запроса.</span></label><button class="primary-btn" data-i18n="request_support">Запросить поддержку</button></form>{% endif %}

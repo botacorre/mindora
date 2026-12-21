@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section-wrap member-page admin-page specialist-review">
+  <a class="text-link" href="{% url 'admin_psychologists' %}" data-i18n="admin_back_to_applications">К списку заявок</a>
+  <div class="module-heading">
+    <h1>{{ profile.user.get_full_name|default:profile.user.username }}</h1>
+    <div>{% include 'support/_psychologist_review_status.html' %}</div>
+  </div>
+
+  <div class="psych-review-grid">
+    <div class="psych-page">
+      <h2 data-i18n="professional_directory_preview">Карточка для медработников</h2>
+      {% include 'support/_psychologist_card.html' %}
+    </div>
+
+    <article class="module-card review-details">
+      <h2 data-i18n="admin_review_details">Сведения для проверки</h2>
+      <dl>
+        <div><dt data-i18n="professional_email">Профессиональная почта</dt><dd>{{ profile.user.email|default:"—" }}</dd></div>
+        <div><dt data-i18n="professional_phone">Рабочий телефон</dt><dd>{{ profile.phone|default:"—" }}</dd></div>
+        <div><dt data-i18n="credential_reference">Номер или ссылка на квалификационный документ</dt><dd>{{ profile.credential_reference|default:"—" }}</dd></div>
+        <div><dt data-i18n="admin_joined">Дата регистрации</dt><dd>{{ profile.user.date_joined|date:'d.m.Y' }}</dd></div>
+      </dl>
+      {% if profile.priority_requested %}<p data-i18n="priority_applied">Заявка на приоритетную поддержку</p>{% endif %}
+      <h3 data-i18n="professional_certificates">Сертификаты для проверки</h3>
+      <ul class="review-certificates">
+        {% for document in documents %}
+          <li><a class="text-link" href="{% url 'qualification_download' document.pk %}">{{ document.title }}</a> <small>{{ document.file_type|upper }}</small></li>
+        {% empty %}
+          <li data-i18n="admin_no_certificates">Файлы не загружены.</li>
+        {% endfor %}
+      </ul>
+
+      {% if profile.role == 'psychologist_pending' %}
+        <p class="form-hint" data-i18n="admin_review_evidence">Сверьте сведения с официальным или профессиональным источником перед подтверждением.</p>
+        {% if not can_verify %}<p class="form-hint" data-i18n="admin_review_missing">Для подтверждения нужен номер документа, ссылка или файл сертификата.</p>{% endif %}
+        <form class="review-actions" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="review_signature" value="{{ review_signature }}">
+          <button class="primary-btn small" name="action" value="verify"{% if not can_verify %} disabled{% endif %} data-i18n="admin_verify_action">Подтвердить после проверки</button>
+          <button class="soft-btn danger" name="action" value="reject" data-i18n="admin_reject_action">Отклонить заявку</button>
+        </form>
+      {% elif profile.role == 'psychologist' and profile.credential_verified and profile.user.is_active and not profile.user.is_staff %}
+        {% if profile.priority_assigned or profile.priority_requested %}
+          <form class="review-actions" method="post">
+            {% csrf_token %}
+            {% if profile.priority_assigned %}
+              <button class="soft-btn" name="action" value="remove_priority" data-i18n="priority_unassign">Снять назначение</button>
+            {% else %}
+              <button class="primary-btn small" name="action" value="assign_priority" data-i18n="priority_assign">Назначить на приоритетную поддержку</button>
+            {% endif %}
+          </form>
+        {% endif %}
+      {% endif %}
+    </article>
+  </div>
+</section>
+{% endblock %}

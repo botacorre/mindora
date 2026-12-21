@@ -1,0 +1,19 @@
+<article class="module-card psychologist-card">
+  {% if profile.credential_verified and profile.role == "psychologist" %}
+    <span class="section-label" data-i18n="verified_psychologist">Проверенный психолог</span>
+  {% endif %}
+  {% if profile.professional_photo %}<img class="professional-avatar" src="{% url 'professional_photo' profile.pk %}" alt="" loading="lazy">{% endif %}
+
+  <h2>{{ profile.user.get_full_name|default:profile.user.username }}</h2>
+{% if profile.priority_assigned %}<p class="status-pill" data-i18n="priority_title">Психолог приоритетной поддержки</p>{% endif %}
+{% if profile.experience_years != None %}<p><strong data-i18n="professional_experience">Стаж (лет)</strong> {{ profile.experience_years }}</p>{% endif %}
+{% if profile.qualification_summary %}<p>{{ profile.qualification_summary }}</p>{% endif %}
+{% if profile.qualification_documents.all %}
+  <details><summary data-i18n="professional_certificate_titles">Названия сертификатов</summary>
+    <ul>{% for document in profile.qualification_documents.all %}<li>{{ document.title }}</li>{% endfor %}</ul>
+  </details>
+{% endif %}
+{% if profile.publish_email %}<p class="professional-contact"><a href="mailto:{{ profile.user.email }}">{{ profile.user.email }}</a></p>{% endif %}
+{% if profile.publish_phone %}<p class="professional-contact">{{ profile.phone }}</p>{% endif %}{% if profile.specialties %}<p><strong data-i18n="specialties">Направления:</strong> {{ profile.specialties }}</p>{% endif %}{% if profile.public_bio %}<p>{{ profile.public_bio }}</p>{% endif %}{% if profile.contact_instructions %}<p>{{ profile.contact_instructions }}</p>{% endif %}
+  {% if directory_mode %}{% include "support/_psychologist_contact_actions.html" %}{% endif %}
+</article>

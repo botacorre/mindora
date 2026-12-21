@@ -1,8 +1,15 @@
+{% load static %}
 {% if personal_support.letter %}
 <details class="module-card support-letter">
-  <summary><span class="support-letter-icon" aria-hidden="true">✉</span><span data-i18n="support_letter_title">Личная записка от Mindora</span></summary>
+  <summary class="letter-cover">
+    <span class="letter-sparkles" aria-hidden="true">✦ &nbsp; ✧ &nbsp; ✦</span>
+    <span class="letter-envelope" aria-hidden="true"><span>✉</span></span>
+    <span class="letter-heading"><span data-i18n="support_letter_title">Личная записка от Mindora</span><small data-i18n="letter_open_hint">Нажмите, чтобы открыть</small></span>
+    <img class="letter-fairy" src="{% static 'mindora/fairy.png' %}" alt="">
+  </summary>
   <div class="support-letter-content">
     <p data-i18n="support_letter_reason">В ваших недавних отметках есть очень высокие или низкие оценки либо несколько показателей выделяются сразу, либо один из них повторяется. Ниже — ваши оценки. Они помогают обсудить самочувствие, но не предсказывают кризис и не ставят диагноз.</p>
+    <h3 data-i18n="letter_your_answers">Ваши ответы</h3>
     <ul class="support-scores">
       {% for row in personal_support.rows %}
         <li><span data-i18n="personal_score_{{ row.field }}">{{ row.label }}</span> <time>{{ row.date|date:'d.m' }}</time> <strong>{{ row.value }}/5</strong>
@@ -10,8 +17,11 @@
         </li>
       {% endfor %}
     </ul>
+    <p data-i18n="letter_explanation">Эти значения взяты из вашей последней отметки. Если рядом указана прошлая неделя, можно сравнить ответы. Вы сами решаете, что делать дальше.</p>
     <p data-i18n="support_letter_invite">Если вам хочется поговорить, можно отправить обращение психологу приоритетной поддержки.</p>
     <a class="primary-btn small" href="{% url 'priority_request' %}" data-i18n="priority_open">Обратиться за поддержкой</a>
+    <p><a class="soft-btn" href="{% url 'recovery' %}" data-i18n="letter_practices">Выбрать практику</a></p>
+    <details class="letter-reflection"><summary data-i18n="letter_reflect_title">Небольшая пауза для себя</summary><p data-i18n="letter_reflect_text">Что сейчас помогло бы вам почувствовать поддержку? Можно обдумать это или записать в личном дневнике.</p><a class="text-link" href="{% url 'journal' %}" data-i18n="private_journal">Личный дневник</a></details>
     {% include 'support/_urgent_help.html' %}
   </div>
 </details>

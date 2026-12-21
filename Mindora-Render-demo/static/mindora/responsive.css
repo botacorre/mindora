@@ -1090,3 +1090,38 @@ button:focus-visible, summary:focus-visible, a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .support-letter[open] .support-letter-content { animation: none; }
 }
+
+/* Specialist profile and review */
+.psych-review-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:start; margin-top:32px; }
+.psych-review-grid > * { min-width:0; }
+.review-details, .specialist-preview .psychologist-card, .psych-review-grid .psychologist-card { padding:clamp(20px,3vw,32px); overflow-wrap:anywhere; }
+.review-details dl { display:grid; gap:15px; }
+.review-details dt { font-weight:700; }
+.review-details dd { margin:4px 0 0; color:var(--muted); }
+.review-certificates { padding-left:20px; line-height:2; overflow-wrap:anywhere; }
+.review-actions, .specialist-preview-toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:22px 0; }
+.review-actions .danger { background:#8f5145; color:white; }
+.review-actions button:disabled { opacity:.5; cursor:not-allowed; }
+.specialist-preview { max-width:760px; }
+.reviewed-profiles-heading { margin-top:48px; }
+
+/* A personal letter */
+.support-letter { position:relative; overflow:hidden; padding:0; background:#edf3e8; }
+.support-letter > summary.letter-cover { position:relative; display:flex; align-items:center; gap:24px; min-height:190px; width:100%; padding:28px 190px 28px 35px; cursor:pointer; list-style:none; }
+.support-letter > summary::-webkit-details-marker { display:none; }
+.letter-cover:focus-visible { outline:3px solid #315e4c; outline-offset:-5px; }
+.letter-envelope { flex:none; display:grid; place-items:center; width:115px; height:82px; border-radius:10px; background:linear-gradient(145deg,#fffdf5,#dbe9d3); box-shadow:0 10px 25px #315e4c22; color:#52785c; font-size:55px; transform:rotate(-5deg); transition:transform .5s ease; }
+.letter-heading { display:grid; gap:8px; font-size:clamp(20px,2.1vw,28px); font-weight:700; }
+.letter-heading small { font-size:14px; font-weight:400; color:#64796a; }
+.letter-fairy { position:absolute; right:18px; bottom:0; width:170px; max-height:190px; object-fit:contain; object-position:bottom; }
+.letter-sparkles { position:absolute; right:160px; top:28px; color:#b7994b; font-size:22px; animation:letter-sparkle 2.4s ease-in-out infinite; }
+.support-letter[open] .letter-envelope { transform:rotate(5deg) translateY(-7px); }
+.support-letter-content { max-width:none; margin:0 24px 24px; padding:clamp(20px,3vw,36px); background:#fffef9; border-radius:12px; box-shadow:0 8px 30px #315e4c14; }
+.support-letter[open] .support-letter-content { animation:letter-unfold .55s ease-out; }
+.support-scores { display:grid; gap:10px; padding:0; list-style:none; }
+.support-scores li { padding:12px 16px; background:#f1f6ec; border-radius:8px; }
+.letter-reflection { margin:20px 0; padding:16px; background:#f7f4e8; border-radius:10px; }
+@keyframes letter-unfold { from { opacity:0; transform:translateY(-24px) scale(.96); } to { opacity:1; transform:none; } }
+@keyframes letter-sparkle { 50% { opacity:.4; transform:scale(1.14); } }
+@media(max-width:760px) { .psych-review-grid { grid-template-columns:1fr; } .support-letter > summary.letter-cover { padding:24px 105px 24px 20px; gap:14px; min-height:150px; } .letter-envelope { width:65px; height:52px; font-size:35px; } .letter-fairy { width:100px; } .letter-sparkles { right:90px; } .support-letter-content { margin:0 12px 12px; } }
+@media(prefers-reduced-motion:reduce) { .letter-sparkles, .support-letter[open] .support-letter-content { animation:none; } .letter-envelope { transition:none; } }

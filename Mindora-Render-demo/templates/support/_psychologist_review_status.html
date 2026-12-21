@@ -1,0 +1,9 @@
+{% if profile.role == 'psychologist_pending' %}
+  <span class="status-pill" data-i18n="admin_pending_label">Ожидает проверки</span>
+{% elif profile.role == 'psychologist_rejected' %}
+  <span class="status-pill" data-i18n="psych_rejected_title">Заявка отклонена</span>
+{% elif profile.credential_verified %}
+  <span class="status-pill" data-i18n="admin_review_approved">Проверка пройдена</span>
+{% else %}
+  <span class="status-pill" data-i18n="admin_review_unverified">Профиль не подтверждён</span>
+{% endif %}

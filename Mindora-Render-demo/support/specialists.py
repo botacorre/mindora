@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
@@ -19,6 +19,25 @@ from .models import ProfessionalPhoto, QualificationDocument, UserProfile
 MAX_DOCUMENTS = 5
 MAX_UPLOAD = 4 * 1024 * 1024
 SPECIALIST_ROLES = ("psychologist", "psychologist_pending", "psychologist_rejected")
+
+
+def profiles_with_public_details():
+    return UserProfile.objects.select_related("user", "professional_photo").defer(
+        "professional_photo__jpeg",
+    ).prefetch_related(Prefetch(
+        "qualification_documents",
+        queryset=QualificationDocument.objects.defer("contents").order_by("created_at", "pk"),
+    ))
+
+
+@login_required
+@never_cache
+@require_GET
+def professional_preview(request):
+    if request.user.is_staff or request.user.is_superuser:
+        raise Http404
+    profile = get_object_or_404(profiles_with_public_details(), user=request.user, role__in=SPECIALIST_ROLES)
+    return render(request, "psychologist/profile_preview.html", {"profile": profile})
 
 
 def image_jpeg(upload):

@@ -2,6 +2,7 @@
 {% block content %}
 <section class="section-wrap member-page care-page">
   <h1 data-i18n="professional_profile_title">Профессиональный профиль</h1>
+  <p><a class="soft-btn" href="{% url 'professional_preview' %}" data-i18n="professional_preview_link">Посмотреть карточку</a></p>
   {% if profile.credential_verified %}<p data-i18n="professional_verified">Профиль проверен администратором.</p>
   {% else %}<p data-i18n="professional_pending">Заполните профиль и приложите документы. Карточка появится в каталоге после проверки.</p>{% endif %}
   <div class="care-profile-layout">

@@ -79,7 +79,9 @@ class SpecialistFlowTests(TestCase):
         download = reverse("qualification_download", args=[cert.pk])
         self.assertEqual(self.worker_browser.get(download).status_code, 404)
         self.assertIn("attachment", self.admin_browser.get(download).headers["Content-Disposition"])
-        self.admin_browser.post(reverse("admin_review_psychologist", args=[self.psychologist.pk]), {"action": "verify"})
+        review = reverse("admin_review_psychologist", args=[self.psychologist.pk])
+        signature = self.admin_browser.get(review).context["review_signature"]
+        self.admin_browser.post(review, {"action": "verify", "review_signature": signature})
         directory = self.worker_browser.get(reverse("psychologist_directory"))
         self.assertContains(directory, "Training in occupational wellbeing")
         self.assertContains(directory, "example@example.test")

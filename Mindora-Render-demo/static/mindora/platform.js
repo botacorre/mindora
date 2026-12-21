@@ -3,7 +3,7 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   let catalog = {};
-  const catalogReady = fetch('/static/mindora/translations.json?v=care6')
+  const catalogReady = fetch('/static/mindora/translations.json?v=care7')
     .then(response => response.json())
     .catch(() => ({}));
   let language = document.documentElement.lang || localStorage.getItem('mindora-language') || 'ru';

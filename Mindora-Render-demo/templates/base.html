@@ -6,8 +6,8 @@
   <title>Mindora</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'mindora/styles.css' %}"><link rel="stylesheet" href="{% static 'mindora/platform.css' %}?v=care6">
-  <link rel="stylesheet" href="{% static 'mindora/responsive.css' %}?v=care6">
+  <link rel="stylesheet" href="{% static 'mindora/styles.css' %}"><link rel="stylesheet" href="{% static 'mindora/platform.css' %}?v=care7">
+  <link rel="stylesheet" href="{% static 'mindora/responsive.css' %}?v=care7">
 </head>
 <body data-user-id="{{ request.user.id|default:'guest' }}">
   <div class="ambient-cloud-layer" id="ambient-clouds" aria-hidden="true"></div>
@@ -22,9 +22,10 @@
           <a href="{% url 'admin_users' %}" data-i18n="admin_users_nav">Аккаунты</a>
           <a href="/admin/" data-i18n="admin_advanced">Управление сайтом</a>
         {% elif request.user.profile.role == 'psychologist' %}
-          <a href="{% url 'professional_profile' %}" data-i18n="professional_profile_title">Профессиональный профиль</a><a href="{% url 'psychologist_home' %}" data-i18n="psych_portal">Кабинет психолога</a><a href="{% url 'inbox' %}" data-i18n="care_inbox">Сообщения</a>
-        {% elif request.user.profile.role == 'psychologist_pending' %}
-          <a href="{% url 'psychologist_pending' %}" data-i18n="psych_pending_title">Проверка профиля</a>
+          <a href="{% url 'professional_preview' %}" data-i18n="professional_my_profile">Мой профиль</a><a href="{% url 'psychologist_home' %}" data-i18n="psych_portal">Кабинет психолога</a><a href="{% url 'inbox' %}" data-i18n="care_inbox">Сообщения</a>
+        {% elif request.user.profile.role == 'psychologist_pending' or request.user.profile.role == 'psychologist_rejected' %}
+          <a href="{% url 'professional_preview' %}" data-i18n="professional_my_profile">Мой профиль</a>
+          <a href="{% url 'psychologist_pending' %}" data-i18n="psych_pending_label">Проверка профиля</a>
         {% else %}
           <a href="{% url 'dashboard' %}" data-i18n="nav_dashboard">Обзор</a>
           <a href="{% url 'checkin' %}" data-i18n="nav_week_checkin">Еженедельная отметка</a>
@@ -63,5 +64,5 @@
   <main>{% block content %}{% endblock %}</main>
   <footer class="footer"><a class="brand" href="{% url 'home' %}"><span class="brand-mark">m</span><span>mind<span class="brand-light">ora</span></span></a><p data-i18n="footer_note">Забота о благополучии медицинских работников.</p><nav class="footer-public-nav" aria-label="Mindora information"><a href="{% url 'public_about' %}" data-i18n="nav_public_about">О Mindora</a><a href="{% url 'healthcare_work' %}" data-i18n="nav_healthcare_work">Работа медиков</a><a href="{% url 'burnout_evidence' %}" data-i18n="nav_burnout_evidence">Факты о выгорании</a><a href="{% url 'how_it_works' %}" data-i18n="nav_how_it_works">Как это работает</a><a href="{% url 'public_resources' %}" data-i18n="nav_learn">Материалы</a></nav><div><a href="{% url 'privacy' %}" data-i18n="privacy_link">Конфиденциальность</a><span>© 2026 Mindora</span></div></footer>
   <div class="toast" id="toast" role="status"></div>
-  <script src="{% static 'mindora/platform.js' %}?v=care6" defer></script>{% block scripts %}{% endblock %}
+  <script src="{% static 'mindora/platform.js' %}?v=care7" defer></script>{% block scripts %}{% endblock %}
 </body></html>
